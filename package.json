@@ -1,0 +1,134 @@
+{
+  "name": "dsh-ran-scope",
+  "version": "0.1.0",
+  "icon": "./icon.png",
+  "description": "蓝镜：为你提供详细的上下文占用、每轮缓存命中、压缩、历史摘要、项目记忆、向量检索、Token 用量与费用明细",
+  "license": "MIT",
+  "author": "Ran Scope contributors",
+  "files": [
+    "lib",
+    "vendor",
+    "client.js",
+    "cordis.patch.yml",
+    "icon.png",
+    "locale",
+    "assets/placeholder.png"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-go",
+    "context",
+    "compaction",
+    "memory",
+    "embedding",
+    "token",
+    "cost",
+    "ran",
+    "blue-mirror"
+  ],
+  "type": "module",
+  "main": "lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./client.js",
+    "./package.json": "./package.json"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web"
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0"
+  },
+  "dshGo": {
+    "v": 1,
+    "title": {
+      "zh": "蓝镜",
+      "en": "Ran Scope"
+    },
+    "icon": "chart",
+    "contributes": {
+      "composer.strip": [
+        {
+          "id": "ctx-strip",
+          "icon": "chart",
+          "panel": "ctx-context"
+        }
+      ],
+      "turn.note": [
+        {
+          "id": "cc-turn"
+        }
+      ],
+      "panels": [
+        {
+          "id": "cc-main",
+          "title": {
+            "zh": "蓝镜",
+            "en": "Ran Scope"
+          },
+          "icon": "chart",
+          "placement": [
+            "session.tab",
+            "chat.panel",
+            "features"
+          ]
+        },
+        {
+          "id": "cc-usage",
+          "title": {
+            "zh": "蓝镜用量",
+            "en": "Ran usage"
+          },
+          "icon": "chart",
+          "placement": [
+            "session.tab",
+            "features",
+            "chat.panel"
+          ]
+        },
+        {
+          "id": "ctx-context",
+          "title": {
+            "zh": "蓝镜上下文",
+            "en": "Ran context"
+          },
+          "icon": "chart",
+          "placement": [
+            "session.tab",
+            "features"
+          ]
+        },
+        {
+          "id": "ctx-embedding",
+          "title": {
+            "zh": "蓝镜向量",
+            "en": "Ran embedding"
+          },
+          "icon": "model",
+          "placement": [
+            "session.tab",
+            "features"
+          ]
+        }
+      ]
+    },
+    "assets": "assets"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ShirasuMizuyuki/dsh-ran-scope.git"
+  },
+  "homepage": "https://github.com/ShirasuMizuyuki/dsh-ran-scope#readme",
+  "bugs": {
+    "url": "https://github.com/ShirasuMizuyuki/dsh-ran-scope/issues"
+  }
+}

@@ -1,0 +1,5 @@
+node_modules/
+*.tgz
+package.json.bak-*
+scripts/__pycache__/
+assets/usage-*.png
