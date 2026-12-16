@@ -1,6 +1,0 @@
-{
-  "meta": {
-    "title": "Ran Scope",
-    "description": "A Yakumo Ran themed view of context occupancy, per-turn cache hits, compression, history summaries, project memory, embedding search, token usage and cost."
-  }
-}

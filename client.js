@@ -1,419 +1,417 @@
-// 蓝镜 DSH 网页端看板：左侧入口 + 全页数据面板。
+// 蓝镜 2.2 网页看板：TH-web-* 命名；压缩反馈、设置弹层、展开/导出/会话切换。
 (() => {
-  const ID = 'dsh-ran-scope'
-
+  const ID = 'TH-web-root'
   const CSS = `
-.ran-scope-page {
-  box-sizing: border-box;
-  height: 100%;
-  overflow: auto;
-  padding: 24px 28px 48px;
-  color: var(--dsw-alias-label-primary, #1f2937);
-  background:
-    radial-gradient(900px 420px at 8% -8%, rgba(59, 130, 246, .13), transparent 62%),
-    var(--dsw-alias-bg-base, #ffffff);
-  font-family: var(--dsw-font-family, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif);
-}
-.ran-scope-inner { max-width: 1180px; margin: 0 auto; }
-.ran-scope-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 18px; }
-.ran-scope-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.ran-scope-logo {
-  width: 42px; height: 42px; flex: none; display: grid; place-items: center;
-  border: 1px solid rgba(96, 165, 250, .38); border-radius: 13px; color: #2563eb;
-  background: linear-gradient(145deg, rgba(59, 130, 246, .2), rgba(14, 165, 233, .08));
-  box-shadow: 0 8px 22px -14px rgba(37, 99, 235, .85);
-}
-.ran-scope-title { margin: 0; font-size: 23px; line-height: 28px; letter-spacing: .02em; }
-.ran-scope-subtitle { margin: 3px 0 0; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 12px; }
-.ran-scope-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
-.ran-scope-updated { color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 11px; white-space: nowrap; }
-.ran-scope-button {
-  border: 1px solid var(--dsw-alias-border-l2, #dbe2ee); border-radius: 9px; padding: 6px 11px;
-  color: var(--dsw-alias-label-primary, #1f2937); background: var(--dsw-alias-card-fill, rgba(255, 255, 255, .65));
-  font: inherit; font-size: 12px; cursor: pointer;
-  transition: border-color .16s ease, background .16s ease, color .16s ease;
-}
-.ran-scope-button:hover { border-color: rgba(59, 130, 246, .6); color: #2563eb; }
-.ran-scope-button:disabled { opacity: .55; cursor: default; }
-.ran-scope-error {
-  margin: 0 0 14px; padding: 10px 12px; border: 1px solid rgba(239, 68, 68, .35);
-  border-radius: 10px; color: #b91c1c; background: rgba(239, 68, 68, .08); font-size: 12px;
-}
-.ran-scope-stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 14px; }
-.ran-scope-card {
-  min-width: 0; box-sizing: border-box; border: 1px solid var(--dsw-alias-border-l2, #e5e7eb);
-  border-radius: 14px; padding: 15px;
-  background: var(--dsw-alias-bg-layer-1, var(--dsw-alias-card-fill, #f8fafc));
-  box-shadow: 0 1px 2px rgba(15, 23, 42, .04);
-}
-.ran-stat-card { position: relative; overflow: hidden; }
-.ran-stat-card::after {
-  content: ""; position: absolute; inset: 0 0 auto auto; width: 72px; height: 72px; border-radius: 50%;
-  background: radial-gradient(circle, rgba(59, 130, 246, .15), transparent 68%); pointer-events: none;
-}
-.ran-stat-title { color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 12px; font-weight: 600; letter-spacing: .04em; }
-.ran-stat-value { margin: 8px 0 7px; color: #2563eb; font-size: 25px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ran-stat-unit { margin-left: 4px; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 11px; font-weight: 500; }
-.ran-stat-meta { color: var(--dsw-alias-label-secondary, #4b5563); font-size: 12px; line-height: 19px; }
-.ran-scope-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); gap: 14px; margin-bottom: 14px; }
-.ran-scope-main-grid { display: grid; grid-template-columns: minmax(230px, .78fr) minmax(0, 2.1fr); gap: 14px; align-items: start; }
-.ran-scope-card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
-.ran-scope-card-title { font-size: 14px; line-height: 20px; font-weight: 650; }
-.ran-muted { color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 12px; line-height: 18px; }
-.ran-chart {
-  display: flex; box-sizing: border-box; height: 186px; gap: 8px; padding: 8px 2px 0;
-  border-bottom: 1px solid var(--dsw-alias-border-l1, #e8edf5);
-}
-.ran-chart-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; }
-.ran-chart-value { min-height: 15px; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 10px; white-space: nowrap; }
-.ran-chart-track { width: 100%; flex: 1; display: flex; align-items: flex-end; justify-content: center; min-height: 0; }
-.ran-chart-bar {
-  width: min(30px, 72%); min-height: 2px; border-radius: 7px 7px 2px 2px;
-  background: linear-gradient(180deg, #60a5fa, #2563eb); box-shadow: 0 -2px 10px rgba(59, 130, 246, .2);
-  transition: height .25s ease;
-}
-.ran-chart-label { color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 11px; line-height: 16px; white-space: nowrap; }
-.ran-table-wrap { width: 100%; overflow-x: auto; }
-.ran-table { width: 100%; border-collapse: collapse; font-size: 12px; line-height: 18px; }
-.ran-table th { padding: 0 0 6px; color: var(--dsw-alias-label-tertiary, #6b7280); font-weight: 500; text-align: left; white-space: nowrap; }
-.ran-table td { padding: 7px 0; border-top: 1px solid var(--dsw-alias-border-l1, #eef1f6); color: var(--dsw-alias-label-secondary, #4b5563); vertical-align: top; }
-.ran-table th:last-child, .ran-table td:last-child { padding-left: 10px; }
-.ran-numeric th:not(:first-child), .ran-numeric td:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
-.ran-session-list { display: flex; flex-direction: column; gap: 4px; max-height: 420px; overflow: auto; padding-right: 2px; }
-.ran-session {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; box-sizing: border-box;
-  padding: 8px 9px; border: 1px solid transparent; border-radius: 9px; color: var(--dsw-alias-label-primary, #1f2937);
-  background: transparent; text-align: left; font: inherit; font-size: 12px; cursor: pointer;
-}
-.ran-session:hover { background: var(--dsw-alias-interactive-bg-hover, rgba(59, 130, 246, .07)); }
-.ran-session[aria-pressed="true"] { border-color: rgba(59, 130, 246, .35); background: rgba(59, 130, 246, .1); }
-.ran-session-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--ds-font-family-code, ui-monospace, monospace); font-size: 11px; }
-.ran-session-side { flex: none; text-align: right; }
-.ran-session-tokens { display: block; color: #2563eb; font-weight: 650; font-variant-numeric: tabular-nums; }
-.ran-session-meta { display: block; margin-top: 2px; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 10px; }
-.ran-scope-detail { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.ran-context-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.ran-context-value { font-size: 24px; line-height: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ran-context-percent {
-  flex: none; min-width: 62px; padding: 5px 9px; border-radius: 999px; color: #2563eb;
-  background: rgba(37, 99, 235, .11); text-align: center; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums;
-}
-.ran-context-percent[data-tone="warn"] { color: #b45309; background: rgba(245, 158, 11, .13); }
-.ran-context-percent[data-tone="bad"] { color: #be123c; background: rgba(244, 63, 94, .12); }
-.ran-progress { height: 9px; margin: 13px 0 7px; overflow: hidden; border-radius: 999px; background: var(--dsw-alias-border-l1, #e8edf5); }
-.ran-progress-fill { height: 100%; min-width: 2px; border-radius: inherit; background: linear-gradient(90deg, #38bdf8, #2563eb); transition: width .25s ease; }
-.ran-progress-fill[data-tone="warn"] { background: linear-gradient(90deg, #fbbf24, #f97316); }
-.ran-progress-fill[data-tone="bad"] { background: linear-gradient(90deg, #fb7185, #e11d48); }
-.ran-scope-two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
-.ran-cost-total { margin: 2px 0 10px; color: #b45309; font-size: 22px; line-height: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ran-compact-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
-.ran-compact-stat { padding: 8px 9px; border: 1px solid var(--dsw-alias-border-l1, #e8edf5); border-radius: 9px; background: rgba(59, 130, 246, .04); }
-.ran-compact-stat b { display: block; margin-top: 3px; color: #2563eb; font-size: 17px; line-height: 22px; font-variant-numeric: tabular-nums; }
-.ran-compact-list { display: flex; flex-direction: column; gap: 6px; }
-.ran-compact-item { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px; padding-top: 7px; border-top: 1px solid var(--dsw-alias-border-l1, #eef1f6); font-size: 12px; }
-.ran-empty { padding: 14px 2px; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 12px; line-height: 19px; }
-.ran-scope-note { margin-top: 13px; padding: 9px 11px; border-left: 3px solid rgba(59, 130, 246, .5); border-radius: 0 8px 8px 0; color: var(--dsw-alias-label-tertiary, #6b7280); background: rgba(59, 130, 246, .045); font-size: 11px; line-height: 18px; }
-.ran-current-link { border: 0; padding: 0; color: #2563eb; background: transparent; font: inherit; font-size: 11px; cursor: pointer; }
-.ran-current-link:hover { text-decoration: underline; }
-.ran-scope-loading { padding: 42px 0; color: var(--dsw-alias-label-tertiary, #6b7280); font-size: 13px; text-align: center; }
-@media (max-width: 900px) {
-  .ran-scope-page { padding: 18px 16px 36px; }
-  .ran-scope-grid, .ran-scope-main-grid { grid-template-columns: 1fr; }
-  .ran-scope-header { align-items: flex-start; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ran-chart-bar, .ran-progress-fill, .ran-scope-button { transition: none; }
-}
+#TH-web-root.TH-web-page{box-sizing:border-box;height:100%;overflow:auto;padding:20px 24px 44px;color:var(--dsw-alias-label-primary,#1f2937);background:var(--dsw-alias-bg-base,#f8fafc);font-family:var(--dsw-font-family,system-ui,-apple-system,sans-serif)}
+.TH-web-inner{max-width:1180px;margin:0 auto}
+.TH-web-header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.TH-web-title{margin:0;font-size:21px;font-weight:700}
+.TH-web-sub{margin:3px 0 0;font-size:12px;color:var(--dsw-alias-label-tertiary,#6b7280)}
+.TH-web-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.TH-web-btn{border:1px solid var(--dsw-alias-border-l2,#dbe2ee);border-radius:8px;padding:5px 10px;background:var(--dsw-alias-card-fill,transparent);color:inherit;font:inherit;font-size:12px;cursor:pointer;text-decoration:none;display:inline-block}
+.TH-web-btn:hover{border-color:#3b82f6;color:#2563eb}
+.TH-web-btn:disabled{opacity:.55;cursor:default}
+.TH-web-select,.TH-web-input{border:1px solid var(--dsw-alias-border-l2,#dbe2ee);border-radius:8px;padding:5px 8px;background:var(--dsw-alias-bg-base,transparent);color:inherit;font:inherit;font-size:12px}
+.TH-web-select{max-width:220px}
+.TH-web-notice{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;padding:8px 10px;border-radius:9px;font-size:12px;border:1px solid var(--dsw-alias-border-l2,#dbe2ee);background:var(--dsw-alias-bg-layer-1,rgba(59,130,246,.08))}
+.TH-web-notice-good{border-color:rgba(34,197,94,.45);background:rgba(34,197,94,.10)}
+.TH-web-notice-warn{border-color:rgba(245,158,11,.55);background:rgba(245,158,11,.12)}
+.TH-web-notice-bad{border-color:rgba(239,68,68,.45);background:rgba(239,68,68,.10);color:#b91c1c}
+.TH-web-settings{margin:0 0 14px;border:1px solid var(--dsw-alias-border-l2,#dbe2ee);border-radius:12px;padding:14px;background:var(--dsw-alias-bg-layer-1,rgba(255,255,255,.04))}
+.TH-web-settings h2{margin:0 0 10px;font-size:15px}
+.TH-web-settings-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.TH-web-field{display:flex;flex-direction:column;gap:4px;font-size:12px}
+.TH-web-field label{color:var(--dsw-alias-label-secondary,#4b5563)}
+.TH-web-settings details{margin-top:12px}
+.TH-web-settings summary{cursor:pointer;font-size:12px;color:var(--dsw-alias-label-secondary,#4b5563)}
+.TH-web-settings-foot{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.TH-web-err{margin:0 0 12px;padding:8px 10px;border:1px solid rgba(239,68,68,.4);border-radius:9px;color:#b91c1c;background:rgba(239,68,68,.08);font-size:12px;display:flex;gap:8px;align-items:center}
+.TH-web-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.TH-web-card{border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:12px;padding:12px;background:var(--dsw-alias-bg-layer-1,rgba(255,255,255,.04));min-width:0}
+.TH-web-label{font-size:11px;color:var(--dsw-alias-label-tertiary,#6b7280)}
+.TH-web-value{font-size:20px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.TH-web-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+@media(max-width:820px){.TH-web-cols{grid-template-columns:1fr}}
+.TH-web-table{width:100%;border-collapse:collapse;font-size:12px}
+.TH-web-table th{text-align:left;color:var(--dsw-alias-label-tertiary,#6b7280);font-weight:500;padding:0 6px 5px 0;white-space:nowrap}
+.TH-web-table td{padding:5px 6px 5px 0;border-top:1px solid var(--dsw-alias-border-l1,#eef1f6);vertical-align:top;word-break:break-word}
+.TH-web-muted{font-size:12px;color:var(--dsw-alias-label-tertiary,#6b7280);line-height:18px}
+.TH-web-chart{display:flex;align-items:flex-end;gap:6px;height:120px;padding-top:8px}
+.TH-web-bar{flex:1 1 0;min-width:4px;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#60a5fa,#2563eb);min-height:2px}
+.TH-web-days{display:flex;gap:6px;margin-top:4px}.TH-web-day{flex:1 1 0;font-size:10px;text-align:center;color:var(--dsw-alias-label-tertiary,#6b7280);white-space:nowrap;overflow:hidden}
+.TH-web-comp{display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px solid var(--dsw-alias-border-l1,#eef1f6);font-size:12px}
+.TH-web-comp:first-child{border-top:0}
+.TH-web-comp-main{flex:1 1 auto;min-width:0}.TH-web-comp-sum{color:var(--dsw-alias-label-tertiary,#6b7280);font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.TH-web-original{max-height:260px;overflow:auto;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:9px;padding:8px;margin-top:8px;font-size:12px;line-height:18px;white-space:pre-wrap}
+.TH-web-original-node{padding:4px 0;border-top:1px dashed var(--dsw-alias-border-l1,#eef1f6)}
+.TH-web-original-node:first-child{border-top:0}
+@media(prefers-color-scheme:dark){#TH-web-root.TH-web-page{color:var(--dsw-alias-label-primary,#e5e7eb);background:var(--dsw-alias-bg-base,#0f172a)}.TH-web-card,.TH-web-settings{background:var(--dsw-alias-bg-layer-1,rgba(255,255,255,.04))}}
 `
-
+  const REASON_TEXT = {
+    'too-small': '没有可压缩的段落', 'all-protected-tail': '尾部受保护，暂无可压段',
+    'tools-protected': '最近工具结果受保护，暂无可压段', cooldown: '冷却中，请稍后再试',
+    'no-eligible-nodes': '没有可压缩的节点', 'tool-pair-boundary': '工具调用边界不可切分',
+    'empty-surface': '会话为空', 'no-context-window': '缺少上下文窗口信息',
+    'single-flight': '压缩正在进行中', 'engine disabled': '压缩已关闭',
+  }
+  /** 纯函数：把 /action 压缩响应转换为页面提示。 */
+  function describeActionResult(body) {
+    if (!body || body.ok === false || body.status === 'error') {
+      return { text: `压缩失败：${body?.message ?? body?.error?.message ?? '未知错误'}`, tone: 'bad' }
+    }
+    if (body.status === 'compressed' || body.published === true) {
+      const plan = body.plan || {}
+      const id = body.result?.compartment?.id ?? ''
+      return { text: `已压缩 seq ${plan.startSeq ?? '?'}-${plan.endSeq ?? '?'}，≈${plan.coveredTokens ?? 0} tokens，隔间 ${id}`, tone: 'good' }
+    }
+    if (body.status === 'shadow' || body.mode === 'shadow') {
+      return { text: '影子模式只计划不写会话，可点“设置”切到“开启”', tone: 'warn' }
+    }
+    const reason = body.reason ?? body.plan?.reason ?? ''
+    return { text: `未压缩：${REASON_TEXT[reason] ?? (reason || '当前不需要')}`, tone: 'info' }
+  }
   window.__ModuleLoader__.load({
     id: ID,
     factory: (require) => {
       const module = { exports: {} }
       const React = require('react')
       const h = React.createElement
-
-      function compactNumber(value) {
-        const n = Number(value)
-        if (!Number.isFinite(n) || n < 0) return '—'
-        if (n >= 1e9) return `${(n / 1e9).toFixed(1)}B`
-        if (n >= 1e6) return `${(n / 1e6).toFixed(1)}M`
-        if (n >= 1e3) return `${(n / 1e3).toFixed(1)}K`
-        return String(Math.round(n))
+      const compact = (n) => { const v = Number(n); if (!Number.isFinite(v) || v < 0) return '—'; if (v >= 1e9) return `${(v / 1e9).toFixed(1)}B`; if (v >= 1e6) return `${(v / 1e6).toFixed(1)}M`; if (v >= 1e3) return `${(v / 1e3).toFixed(1)}K`; return String(Math.round(v)) }
+      const hashStr = (s) => { let a = 5381; for (let i = 0; i < s.length; i += 1) a = ((a << 5) + a + s.charCodeAt(i)) | 0; return String(a >>> 0) }
+      const setIn = (obj, keys, value) => {
+        const next = { ...obj }; let cur = next
+        for (let i = 0; i < keys.length - 1; i += 1) { const k = keys[i]; cur[k] = cur[k] && typeof cur[k] === 'object' ? { ...cur[k] } : {}; cur = cur[k] }
+        cur[keys[keys.length - 1]] = value
+        return next
       }
-
-      function formatTime(ms) {
-        const n = Number(ms)
-        if (!Number.isFinite(n) || n <= 0) return '—'
-        const d = new Date(n)
-        const p = (v) => String(v).padStart(2, '0')
-        return `${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
-      }
-
-      function rowTable(columns, rows, numeric = false, emptyText = '—') {
-        const list = Array.isArray(rows) ? rows : []
-        if (list.length === 0) return h('div', { className: 'ran-empty' }, emptyText)
-        const bodyRows = list.map((row, rowIndex) => {
-          const cells = Array.isArray(row) ? row : [row]
-          return h('tr', { key: rowIndex }, cells.map((cell, cellIndex) => h('td', { key: cellIndex },
-            cell === undefined || cell === null || cell === '' ? '—' : String(cell))))
-        })
-        return h('div', { className: 'ran-table-wrap' },
-          h('table', { className: `ran-table${numeric ? ' ran-numeric' : ''}` },
-            h('thead', null, h('tr', null, columns.map((col, index) => h('th', { key: index }, col)))),
-            h('tbody', null, bodyRows)
-          )
-        )
-      }
-
-      function panel(title, subtitle, children, className = '') {
-        return h('section', { className: `ran-scope-card ${className}`.trim() },
-          h('div', { className: 'ran-scope-card-head' },
-            h('div', { className: 'ran-scope-card-title' }, title),
-            subtitle ? h('div', { className: 'ran-muted' }, subtitle) : null),
-          children)
-      }
-
-      function statCard(title, data) {
-        const item = data || {}
-        return h('div', { className: 'ran-scope-card ran-stat-card' },
-          h('div', { className: 'ran-stat-title' }, title),
-          h('div', { className: 'ran-stat-value' },
-            item.total ?? '—',
-            h('span', { className: 'ran-stat-unit' }, 'tokens')),
-          h('div', { className: 'ran-stat-meta' }, `缓存命中 ${item.hit ?? '—'} · 调用 ${item.calls ?? '—'}`),
-          h('div', { className: 'ran-stat-meta' }, `输入合计 ${item.inputTotal ?? '—'} · 输出 ${item.output ?? '—'}`))
-      }
-
-      function tokenChart(chart) {
-        const labels = Array.isArray(chart?.labels) ? chart.labels : []
-        const values = Array.isArray(chart?.values) ? chart.values.map((v) => Number(v) || 0) : []
-        const max = Math.max(1, ...values)
-        if (values.length === 0) return h('div', { className: 'ran-empty' }, '暂无每日用量')
-        return h('div', { className: 'ran-chart', role: 'img', 'aria-label': '近 7 天 Token 用量柱状图' },
-          values.map((value, index) => {
-            const height = value > 0 ? Math.max(4, Math.round((value / max) * 100)) : 0
-            return h('div', { className: 'ran-chart-col', key: index, title: `${labels[index] || ''} · ${value.toLocaleString()} tokens` },
-              h('div', { className: 'ran-chart-value' }, value > 0 ? compactNumber(value) : ''),
-              h('div', { className: 'ran-chart-track' },
-                h('div', { className: 'ran-chart-bar', style: { height: `${height}%` } })),
-              h('div', { className: 'ran-chart-label' }, labels[index] || ''))
-          }))
-      }
-
-      function compactRows(rows) {
-        const list = Array.isArray(rows) ? rows : []
-        if (list.length === 0) return h('div', { className: 'ran-empty' }, '暂无压缩记录')
-        return h('div', { className: 'ran-compact-list' }, list.map((item, index) => {
-          if (item && typeof item === 'object') {
-            return h('div', { className: 'ran-compact-item', key: index },
-              h('span', null, item.title || '—'),
-              item.subtitle ? h('span', { className: 'ran-muted' }, item.subtitle) : null,
-              item.trailing ? h('span', { className: 'ran-muted' }, item.trailing) : null)
+      const getPath = (obj, path) => { let cur = obj; for (const k of String(path).split('.')) { if (cur === null || cur === undefined) return undefined; cur = cur[k] } return cur }
+      function buildSettingsPatch(config, model) {
+        const patch = {}
+        for (const section of model?.sections || []) {
+          for (const f of section.fields || []) {
+            if (f.readOnly || f.section === 'maintenance') continue
+            let v = getPath(config, f.path)
+            if (f.type === 'number' || f.type === 'integer') {
+              v = Number(v)
+              if (!Number.isFinite(v)) throw new Error(`${f.label} 不是有效数字`)
+            } else if (f.type === 'boolean') v = Boolean(v)
+            else v = String(v ?? '')
+            let cur = patch
+            const keys = f.path.split('.')
+            for (let i = 0; i < keys.length - 1; i += 1) { cur[keys[i]] = cur[keys[i]] && typeof cur[keys[i]] === 'object' ? cur[keys[i]] : {}; cur = cur[keys[i]] }
+            cur[keys[keys.length - 1]] = v
           }
-          return h('div', { className: 'ran-compact-item', key: index }, String(item))
-        }))
-      }
-
-      function contextDetail(context, usage, sessionId) {
-        const turnTable = panel('每轮上下文与缓存', '最近 50 轮', rowTable(
-          ['轮次', '上下文', '缓存命中', '未命中'], usage?.turnRows, true, '暂无逐轮数据'))
-        if (!context) {
-          return h(React.Fragment, null,
-            panel('会话上下文', '当前会话', h('div', { className: 'ran-empty' }, '该会话暂无上下文分析结果。')),
-            turnTable)
         }
-        if (context.ok !== true) {
-          return h(React.Fragment, null,
-            panel('会话上下文', '当前会话', h('div', { className: 'ran-empty' }, '该会话暂无可分析的模型上下文。')),
-            turnTable)
-        }
-        const ctx = context.context || {}
-        const rawRatio = Number(ctx.value) / Number(ctx.max)
-        const ratio = Number.isFinite(rawRatio) ? Math.max(0, Math.min(100, rawRatio * 100)) : 0
-        const cost = context.cost || {}
-        const compact = context.compact || {}
-        const sessionUsage = usage?.session
-        const contextCard = panel('上下文占用', sessionId,
-          h('div', { className: 'ran-context-top' },
-            h('div', null,
-              h('div', { className: 'ran-context-value' }, ctx.usedPair || '—'),
-              h('div', { className: 'ran-muted' }, `${ctx.percentLabel || ''} · ${ctx.windowText || ''}`)),
-            h('div', { className: 'ran-context-percent', 'data-tone': ctx.tone || 'info' }, ctx.percent || '—')),
-          h('div', { className: 'ran-progress' },
-            h('div', { className: 'ran-progress-fill', 'data-tone': ctx.tone || 'info', style: { width: `${ratio}%` } })),
-          h('div', { className: 'ran-muted' }, ctx.caption || ''),
-          sessionUsage ? h('div', { className: 'ran-scope-note' },
-            `本会话累计 ${sessionUsage.total || '—'} tokens · 缓存命中 ${sessionUsage.hit || '—'} · 调用 ${sessionUsage.calls || '—'} 次`) : null)
-        const compositionCard = panel('上下文构成', `${context.contextRows?.length || 0} 项`,
-          rowTable(['构成', 'Token', '占比'], context.contextRows, true, '暂无构成数据'))
-        const tokenCard = panel('Token 明细', '当前会话', rowTable(['项目', '数值'], context.tokenRows, true))
-        const outputCard = panel('输出构成', '当前会话', rowTable(['项目', '数值'], context.outputRows, true))
-        const costCard = panel('费用估算', cost.caption || '按峰谷价估算',
-          h('div', { className: 'ran-cost-total' }, cost.totalText || '—'),
-          rowTable(['成本项', 'Token', '费用'], cost.rows, true),
-          rowTable(['项目', '数值'], cost.summaryRows, true),
-          rowTable(['账号', 'Token', '费用'], cost.accountRows, true),
-          rowTable(['模型', 'Token', '费用'], cost.modelRows, true))
-        const compactCard = panel('历史压缩', `模式 ${compact.mode === 'official' ? '官方 /compact' : '蓝镜 ctx-wrapup'}`,
-          h('div', { className: 'ran-compact-stats' },
-            h('div', { className: 'ran-compact-stat' }, h('div', { className: 'ran-muted' }, '次数'), h('b', null, compact.count || '—')),
-            h('div', { className: 'ran-compact-stat' }, h('div', { className: 'ran-muted' }, '释放'), h('b', null, compact.released || '—')),
-            h('div', { className: 'ran-compact-stat' }, h('div', { className: 'ran-muted' }, '摘要占用'), h('b', null, compact.current || '—'))),
-          h('div', { className: 'ran-muted' }, `最近一次：${compact.last || '—'}`),
-          compactRows(compact.rows))
-        return h(React.Fragment, null,
-          contextCard, compositionCard,
-          h('div', { className: 'ran-scope-two-col' }, tokenCard, outputCard),
-          h('div', { className: 'ran-scope-two-col' }, costCard, compactCard),
-          turnTable)
+        return patch
       }
-
-      function RanScopeIcon({ size = 18 }) {
-        return h('svg', {
-          width: size, height: size, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true,
-        },
-        h('defs', null,
-          h('linearGradient', { id: 'ran-scope-grad', x1: '3', y1: '3', x2: '21', y2: '21', gradientUnits: 'userSpaceOnUse' },
-            h('stop', { stopColor: '#60a5fa' }),
-            h('stop', { offset: '1', stopColor: '#2563eb' }))),
-        h('rect', { x: '3', y: '4', width: '18', height: '16', rx: '4', stroke: 'url(#ran-scope-grad)', strokeWidth: '1.6' }),
-        h('path', { d: 'M8 15V11M12 15V8M16 15V12', stroke: 'url(#ran-scope-grad)', strokeWidth: '2', strokeLinecap: 'round' }))
+      function Icon(props) {
+        const size = props?.size || 18
+        return h('svg', { width: size, height: size, viewBox: '0 0 24 24', fill: 'none', 'aria-hidden': true },
+          h('rect', { x: 3, y: 4, width: 18, height: 16, rx: 4, stroke: 'currentColor', strokeWidth: 1.6 }),
+          h('path', { d: 'M8 15V11M12 15V8M16 15V12', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round' }))
       }
-
-      function RanScopePage(props) {
+      function Chart(props) {
+        const chart = props.chart || { categories: [], values: [] }
+        const values = chart.values || []
+        const max = Math.max(1, ...values.map((v) => Number(v) || 0))
+        return h('div', null,
+          h('div', { className: 'TH-web-chart' }, values.map((v, i) => h('div', { key: i, className: 'TH-web-bar', style: { height: `${Math.max(2, Math.round(((Number(v) || 0) / max) * 100))}%` }, title: `${chart.categories?.[i] || ''}: ${compact(v)}` }))),
+          h('div', { className: 'TH-web-days' }, (chart.categories || []).map((c, i) => h('span', { key: i, className: 'TH-web-day' }, c))))
+      }
+      function Field(props) {
+        const id = `TH-web-field-${props.name}`
+        return h('div', { className: 'TH-web-field' },
+          h('label', { htmlFor: id }, props.label),
+          props.children ? React.cloneElement ? React.cloneElement(props.children, { id }) : props.children : null)
+      }
+      function Page(props) {
         const useMounted = typeof props.useMounted === 'function' ? props.useMounted : null
-        const mounted = useMounted ? useMounted((value) => value) : null
-        const manualRef = React.useRef(false)
+        const mounted = useMounted ? useMounted((v) => v) : (props.sessionId || '')
         const [sessionId, setSessionId] = React.useState(() => mounted || '')
-        const [data, setData] = React.useState(null)
-        const [loading, setLoading] = React.useState(false)
+        const [data, setData] = React.useState(() => props.initialData || null)
         const [error, setError] = React.useState('')
-
-        React.useEffect(() => {
-          if (mounted && !manualRef.current && sessionId !== mounted) setSessionId(mounted)
-        }, [mounted, sessionId])
-
+        const [loading, setLoading] = React.useState(false)
+        const [busy, setBusy] = React.useState('')
+        const [expanded, setExpanded] = React.useState(false)
+        const [original, setOriginal] = React.useState(null)
+        const [notice, setNotice] = React.useState(null)
+        const [settingsOpen, setSettingsOpen] = React.useState(false)
+        const [settings, setSettings] = React.useState(null)
+        const [settingsModel, setSettingsModel] = React.useState(null)
+        const [settingsLoading, setSettingsLoading] = React.useState(false)
+        const [settingsSaving, setSettingsSaving] = React.useState(false)
+        const [settingsError, setSettingsError] = React.useState('')
+        const etagRef = React.useRef(''); const abortRef = React.useRef(null); const aliveRef = React.useRef(true); const manualRef = React.useRef(false); const noticeTimerRef = React.useRef(null)
+        const showNotice = React.useCallback((text, tone = 'info') => {
+          setNotice({ text, tone })
+          if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current)
+          noticeTimerRef.current = setTimeout(() => { noticeTimerRef.current = null; setNotice(null) }, 6000)
+        }, [])
+        React.useEffect(() => () => { aliveRef.current = false; abortRef.current?.abort?.(); if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current) }, [])
+        React.useEffect(() => { if (mounted && !manualRef.current) setSessionId(mounted) }, [mounted])
         const load = React.useCallback(async (force = false) => {
+          if (typeof document !== 'undefined' && document.hidden) return
+          abortRef.current?.abort?.(); const ctrl = new AbortController(); abortRef.current = ctrl
           setLoading(true)
-          setError('')
           try {
-            const query = new URLSearchParams()
-            if (sessionId) query.set('sessionId', sessionId)
-            if (force) query.set('refresh', '1')
-            const suffix = query.toString()
-            const response = await fetch(`/api/dsh-ran-scope/dashboard${suffix ? `?${suffix}` : ''}`, {
-              credentials: 'same-origin', cache: 'no-store',
-            })
-            const body = await response.json().catch(() => null)
-            if (!response.ok || !body || body.ok !== true) throw new Error(body?.error || `HTTP ${response.status}`)
-            setData(body)
-          } catch (reason) {
-            setError(reason instanceof Error ? reason.message : String(reason))
-          } finally {
-            setLoading(false)
-          }
+            const q = new URLSearchParams(); if (sessionId) q.set('sessionId', sessionId)
+            const headers = {}; if (!force && etagRef.current) headers['If-None-Match'] = etagRef.current
+            const res = await fetch(`/api/dsh-ran-scope/v2/dashboard?${q.toString()}`, { credentials: 'same-origin', headers, signal: ctrl.signal })
+            if (res.status === 304) { if (aliveRef.current) setError(''); return false }
+            const body = await res.json()
+            if (!res.ok || !body || body.ok !== true) throw new Error(body?.error?.message || body?.message || body?.error || `HTTP ${res.status}`)
+            etagRef.current = res.headers.get('etag') || ''
+            if (aliveRef.current) { setData(body); setError('') }
+            return true
+          } catch (reason) { if (reason?.name !== 'AbortError' && aliveRef.current) { setError(reason instanceof Error ? reason.message : String(reason)); return false } return false }
+          finally { if (aliveRef.current) setLoading(false) }
         }, [sessionId])
-
-        React.useEffect(() => { void load(false) }, [load])
+        const act = React.useCallback(async (action, payload = {}) => {
+          if (busy) return
+          setBusy(action); setError('')
+          let body = null
+          try {
+            const res = await fetch('/api/dsh-ran-scope/v2/action', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ action, sessionId, ...payload }) })
+            body = await res.json().catch(() => null)
+            if (!res.ok || !body || body.ok !== true) {
+              const msg = body?.message || body?.error?.message || `HTTP ${res.status}`
+              if (action === 'compress') showNotice(describeActionResult(body && typeof body === 'object' ? { ...body, status: 'error', message: msg } : { status: 'error', message: msg }).text, 'bad')
+              else setError(msg)
+              return
+            }
+            if (action === 'compress') {
+              const info = describeActionResult(body)
+              showNotice(info.text, info.tone)
+              if (body.status === 'compressed') setOriginal(null)
+              await load(true)
+              return
+            }
+            if (action === 'recompress') { showNotice('已重算最近隔间', 'good'); await load(true); return }
+            if (action === 'flush') { showNotice('已落盘待处理任务', 'good'); await load(true); return }
+            if (action === 'expand') setOriginal({ id: payload.compartmentId, nodes: body.original?.nodes || [], p1: body.compartment?.summary?.p1 || '' })
+            await load(true)
+          } catch (reason) {
+            const msg = reason instanceof Error ? reason.message : String(reason)
+            if (action === 'compress') showNotice(describeActionResult({ status: 'error', message: msg }).text, 'bad')
+            else setError(msg)
+          } finally { if (aliveRef.current) setBusy('') }
+        }, [busy, load, sessionId, showNotice])
+        const openSettings = React.useCallback(async () => {
+          setSettingsOpen(true); setSettingsError(''); setSettingsLoading(true)
+          try {
+            const res = await fetch('/api/dsh-ran-scope/v2/settings', { credentials: 'same-origin' })
+            const body = await res.json().catch(() => null)
+            if (!res.ok || !body || body.ok !== true) throw new Error(body?.message || body?.error?.message || `HTTP ${res.status}`)
+            setSettings(body.config); setSettingsModel(body.model)
+          } catch (reason) { setSettingsError(reason instanceof Error ? reason.message : String(reason)) }
+          finally { setSettingsLoading(false) }
+        }, [])
+        const saveSettings = React.useCallback(async () => {
+          if (!settings || !settingsModel || settingsSaving) return
+          setSettingsSaving(true); setSettingsError('')
+          try {
+            const patch = buildSettingsPatch(settings, settingsModel)
+            const res = await fetch('/api/dsh-ran-scope/v2/settings', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) })
+            const body = await res.json().catch(() => null)
+            if (!res.ok || !body || body.ok !== true) {
+              const detail = Array.isArray(body?.errors) && body.errors.length ? body.errors.join('；') : (body?.message || `HTTP ${res.status}`)
+              throw new Error(detail)
+            }
+            setSettings(body.config); setSettingsModel(body.model); etagRef.current = ''
+            showNotice('设置已保存', 'good')
+            await load(true)
+          } catch (reason) { const msg = reason instanceof Error ? reason.message : String(reason); setSettingsError(msg); showNotice(`保存失败：${msg}`, 'bad') }
+          finally { setSettingsSaving(false) }
+        }, [settings, settingsModel, settingsSaving, showNotice, load])
+        const resetSettings = React.useCallback(async () => {
+          if (settingsSaving) return
+          if (typeof confirm === 'function' && !confirm('确认恢复默认设置？当前配置会先备份。')) return
+          setSettingsSaving(true); setSettingsError('')
+          try {
+            const res = await fetch('/api/dsh-ran-scope/v2/settings/reset', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ confirm: true }) })
+            const body = await res.json().catch(() => null)
+            if (!res.ok || !body || body.ok !== true) throw new Error(body?.message || `HTTP ${res.status}`)
+            setSettings(body.config); setSettingsModel(body.model); etagRef.current = ''
+            showNotice('已恢复默认设置', 'good')
+            await load(true)
+          } catch (reason) { const msg = reason instanceof Error ? reason.message : String(reason); setSettingsError(msg); showNotice(`重置失败：${msg}`, 'bad') }
+          finally { setSettingsSaving(false) }
+        }, [settingsSaving, showNotice, load])
+        const vectorAction = React.useCallback(async (action) => {
+          setSettingsError('')
+          try {
+            const res = await fetch(`/api/dsh-ran-scope/v2/settings/${action}`, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' })
+            const body = await res.json().catch(() => null)
+            if (!res.ok || !body || body.ok !== true) throw new Error(body?.message || `HTTP ${res.status}`)
+            showNotice(action === 'rebuild' ? '索引重建完成' : '向量测试通过', 'good')
+            const r = await fetch('/api/dsh-ran-scope/v2/settings', { credentials: 'same-origin' })
+            const data = await r.json().catch(() => null)
+            if (data?.ok) { setSettings(data.config); setSettingsModel(data.model) }
+          } catch (reason) { const msg = reason instanceof Error ? reason.message : String(reason); setSettingsError(msg); showNotice(`向量操作失败：${msg}`, 'bad') }
+        }, [showNotice])
         React.useEffect(() => {
-          const timer = setInterval(() => {
-            if (typeof document === 'undefined' || !document.hidden) void load(false)
-          }, 60000)
-          return () => clearInterval(timer)
-        }, [load])
-
-        const usage = data?.usage || null
-        const sessions = Array.isArray(data?.sessions) ? data.sessions : []
-        const selected = sessionId || ''
-        const selectSession = (id) => { manualRef.current = true; setSessionId(id) }
-        const useCurrent = () => { manualRef.current = false; if (mounted) setSessionId(mounted) }
-
-        const header = h('header', { className: 'ran-scope-header' },
-          h('div', { className: 'ran-scope-brand' },
-            h('div', { className: 'ran-scope-logo' }, h(RanScopeIcon, { size: 25 })),
-            h('div', null,
-              h('h1', { className: 'ran-scope-title' }, '蓝镜'),
-              h('p', { className: 'ran-scope-subtitle' }, '上下文、缓存命中、压缩与 Token 用量看板'))),
-          h('div', { className: 'ran-scope-actions' },
-            h('span', { className: 'ran-scope-updated' }, usage?.updated || '正在读取…'),
-            loading ? h('span', { className: 'ran-scope-updated' }, '刷新中…') : null,
-            h('button', { className: 'ran-scope-button', type: 'button', onClick: () => { void load(true) }, disabled: loading }, '刷新')))
-
-        const stats = h('div', { className: 'ran-scope-stat-grid' },
-          statCard('累计用量', usage?.all),
-          statCard('今日', usage?.today),
-          statCard('近 7 天', usage?.week),
-          statCard('近 30 天', usage?.month))
-
-        const charts = h('div', { className: 'ran-scope-grid' },
-          panel('近 7 天 Token 用量', '按天汇总', tokenChart(usage?.chart)),
-          panel('今日模型用量', usage?.updated || '', rowTable(['模型', '来源', 'Token'], usage?.modelRows, true, '今日暂无模型用量')))
-
-        const sessionButtons = sessions.map((item) => h('button', {
-          key: item.id, type: 'button', className: 'ran-session', 'aria-pressed': item.id === selected,
-          onClick: () => selectSession(item.id),
-        },
-        h('span', { className: 'ran-session-name', title: item.id }, item.label || item.id),
-        h('span', { className: 'ran-session-side' },
-          h('span', { className: 'ran-session-tokens' }, item.tokensText || '—'),
-          h('span', { className: 'ran-session-meta' }, `${item.calls || 0} 次 · ${formatTime(item.lastTime)}`))))
-
-        const sessionsPanel = panel('最近会话', `${sessions.length} 个会话`,
-          sessions.length === 0
-            ? h('div', { className: 'ran-empty' }, '暂无会话记录，先用蓝镜聊一轮吧。')
-            : h('div', { className: 'ran-session-list' }, sessionButtons))
-
-        let statusNode
-        if (!selected) {
-          statusNode = h('div', { className: 'ran-empty' }, '选择一个会话，查看它的上下文占用、Token 成本与每轮缓存命中。')
-        } else if (mounted && selected !== mounted) {
-          statusNode = h('button', { className: 'ran-current-link', type: 'button', onClick: useCurrent }, '回到当前会话')
-        } else {
-          statusNode = h('div', { className: 'ran-muted' }, mounted === selected ? '正在查看当前对话' : '从左侧选择一个会话')
+          if (props.initialData) return
+          void load(false)
+          let pollTimer; let sse; let disposed = false; let failures = 0
+          const stopPolling = () => { if (pollTimer) { clearTimeout(pollTimer); pollTimer = undefined } }
+          const schedulePoll = () => {
+            stopPolling()
+            const delay = Math.min(10000, 2000 * Math.pow(2, Math.min(3, failures)))
+            pollTimer = setTimeout(async () => {
+              if (disposed || (typeof document !== 'undefined' && document.hidden)) return
+              const ok = await load(false)
+              failures = ok ? 0 : failures + 1
+              if (!disposed) schedulePoll()
+            }, delay)
+          }
+          const closeSse = () => { try { sse?.close?.() } catch { /* ignore */ } sse = undefined }
+          const connect = () => {
+            if (typeof EventSource === 'undefined' || typeof document === 'undefined' || document.hidden) { failures = 0; schedulePoll(); return }
+            try {
+              sse = new EventSource(`/api/dsh-ran-scope/v2/events?sessionId=${encodeURIComponent(sessionId)}`)
+              sse.addEventListener('dashboard', (ev) => { try { const body = JSON.parse(ev.data); if (body?.ok && aliveRef.current) { failures = 0; setData(body); setError('') } } catch { /* ignore */ } })
+              sse.onerror = () => { closeSse(); failures += 1; schedulePoll() }
+            } catch { failures = 0; schedulePoll() }
+          }
+          connect()
+          const onVisibility = () => { if (typeof document === 'undefined') return; if (document.hidden) { stopPolling(); closeSse() } else { failures = 0; void load(false); connect() } }
+          document?.addEventListener?.('visibilitychange', onVisibility)
+          return () => { disposed = true; stopPolling(); closeSse(); document?.removeEventListener?.('visibilitychange', onVisibility); abortRef.current?.abort?.() }
+        }, [load, sessionId, props.initialData])
+        const chartEl = React.useMemo(() => h(Chart, { chart: data?.usage?.chart }), [hashStr(JSON.stringify(data?.usage?.chart || {}))])
+        const noticeEl = notice ? h('div', { className: `TH-web-notice TH-web-notice-${notice.tone || 'info'}`, role: 'status' },
+          h('span', null, notice.text),
+          h('button', { type: 'button', className: 'TH-web-btn', 'aria-label': '关闭提示', onClick: () => setNotice(null) }, '关闭')) : null
+        if (!data) return h('div', { id: 'TH-web-root', className: 'TH-web-page' }, h('style', null, CSS),
+          h('div', { className: 'TH-web-muted' }, loading ? '正在读取蓝镜数据…' : '暂无数据'),
+          noticeEl,
+          error ? h('div', { className: 'TH-web-err', role: 'alert' }, `读取失败：${error}`, h('button', { type: 'button', className: 'TH-web-btn', onClick: () => void load(true) }, '重试')) : null)
+        const main = data.main || {}; const usage = data.usage || {}; const comps = data.compartments || []; const sessions = data.sessions || []
+        const totals = usage.totals || []
+        const options = []
+        if (mounted) options.push({ id: mounted, label: `当前会话 ${mounted.slice(-12)}` })
+        for (const s of sessions) if (!options.some((o) => o.id === s.id)) options.push({ id: s.id, label: s.label || s.id })
+        const updateSetting = (keys, value) => setSettings((prev) => setIn(prev || {}, keys, value))
+        const renderField = (f) => {
+          if (f.readOnly || f.section === 'maintenance') {
+            return h('div', { key: f.path, className: 'TH-web-field' },
+              h('span', { className: 'TH-web-muted' }, f.label),
+              h('span', null, String(f.value ?? getPath(settings, f.path) ?? '—')))
+          }
+          const id = `TH-web-field-${String(f.path).replace(/[^A-Za-z0-9_-]/g, '-')}`
+          const value = getPath(settings, f.path)
+          let control
+          if (f.type === 'enum') {
+            if (!Array.isArray(f.options) || f.options.length === 0) {
+              control = h('input', { className: 'TH-web-input', id, type: 'text', readOnly: true, value: '', placeholder: '未配置 Provider（不可用）' })
+            } else {
+              control = h('select', { className: 'TH-web-select', id, value: String(value ?? ''), onChange: (e) => updateSetting(f.path.split('.'), e.target.value) },
+                (f.options || []).map((o) => h('option', { key: o.value, value: o.value }, o.label)))
+            }
+          } else if (f.type === 'boolean') {
+            control = h('input', { id, type: 'checkbox', checked: Boolean(value), onChange: (e) => updateSetting(f.path.split('.'), e.target.checked) })
+          } else if (f.type === 'number' || f.type === 'integer') {
+            control = h('input', {
+              className: 'TH-web-input', id, type: 'number', ...(f.min !== undefined ? { min: f.min } : {}),
+              ...(f.max !== undefined ? { max: f.max } : {}), ...(f.step !== undefined ? { step: f.step } : {}),
+              value: value === undefined || value === null ? '' : value,
+              onChange: (e) => updateSetting(f.path.split('.'), e.target.value),
+            })
+          } else {
+            control = h('input', {
+              className: 'TH-web-input', id, type: 'text', ...(f.maxLength ? { maxLength: f.maxLength } : {}),
+              value: String(value ?? ''), onChange: (e) => updateSetting(f.path.split('.'), e.target.value),
+            })
+          }
+          return h('div', { key: f.path, className: 'TH-web-field' },
+            h('label', { htmlFor: id }, f.label), control,
+            f.description ? h('span', { className: 'TH-web-muted' }, f.description) : null)
         }
-        const detailPanel = panel('会话详情',
-          selected ? `当前选择：${selected.length > 28 ? `…${selected.slice(-27)}` : selected}` : '未选择会话',
-          statusNode)
-        const detail = h('div', { className: 'ran-scope-detail' },
-          detailPanel,
-          selected ? contextDetail(data.context, usage, selected) : null,
-          data.contextError ? h('div', { className: 'ran-empty' }, `上下文尚未生成：${data.contextError}`) : null,
-          usage?.historyNote || usage?.lastVerify
-            ? h('div', { className: 'ran-scope-note' }, [usage.historyNote, usage.lastVerify].filter(Boolean).join(' · '))
-            : null)
-        const mainGrid = h('div', { className: 'ran-scope-main-grid' }, sessionsPanel, detail)
-        const content = data
-          ? h(React.Fragment, null, stats, charts, mainGrid)
-          : (error ? null : h('div', { className: 'ran-scope-loading' }, '正在读取蓝镜数据…'))
-        return h('div', { className: 'ran-scope-page' },
+        let settingsPanel = null
+        if (settingsOpen) {
+          let body = settingsLoading ? h('div', { className: 'TH-web-muted' }, '正在读取配置…') : null
+          if (!body && settings && settingsModel) {
+            const status = settingsModel.status?.vector || {}
+            const sections = (settingsModel.sections || []).map((sec) => h('div', { key: sec.id, className: 'TH-web-settings-section', 'data-section': sec.id },
+              h('h3', { className: 'TH-web-settings-heading' }, sec.title),
+              sec.description ? h('div', { className: 'TH-web-muted' }, sec.description) : null,
+              sec.id === 'vector' ? h('div', { className: 'TH-web-vector-status', role: 'status' },
+                h('div', { className: 'TH-web-muted' }, status.text || '未配置 Provider（向量检索不可用）'),
+                h('div', { className: 'TH-web-actions', style: { marginTop: 6 } },
+                  h('button', { type: 'button', id: 'TH-web-vector-test-btn', className: 'TH-web-btn', onClick: () => void vectorAction('test') }, '测试向量'),
+                  h('button', { type: 'button', id: 'TH-web-vector-rebuild-btn', className: 'TH-web-btn', onClick: () => void vectorAction('rebuild') }, '重建索引'))) : null,
+              h('div', { className: 'TH-web-settings-grid' }, (sec.fields || []).map(renderField))))
+            const foot = h('div', { className: 'TH-web-settings-foot' },
+              h('button', { type: 'button', id: 'TH-web-settings-save-btn', className: 'TH-web-btn', disabled: settingsSaving, onClick: () => void saveSettings() }, settingsSaving ? '保存中…' : '保存设置'),
+              h('button', { type: 'button', id: 'TH-web-settings-reset-btn', className: 'TH-web-btn', disabled: settingsSaving, onClick: () => void resetSettings() }, '恢复默认'),
+              h('button', { type: 'button', className: 'TH-web-btn', disabled: settingsSaving, onClick: () => setSettingsOpen(false) }, '取消'))
+            body = h(React.Fragment, null, sections, foot)
+          }
+          settingsPanel = h('section', { className: 'TH-web-settings', id: 'TH-web-settings', role: 'dialog', 'aria-label': '蓝镜总体设置' },
+            h('h2', null, '蓝镜设置'),
+            settingsError ? h('div', { className: 'TH-web-err', role: 'alert' }, `设置读取/保存失败：${settingsError}`) : null,
+            body)
+        }
+        return h('div', { id: 'TH-web-root', className: 'TH-web-page' },
           h('style', null, CSS),
-          h('div', { className: 'ran-scope-inner' },
-            header,
-            error ? h('div', { className: 'ran-scope-error', role: 'alert' }, `读取失败：${error}`) : null,
-            content))
+          h('div', { className: 'TH-web-inner' },
+            h('header', { className: 'TH-web-header' },
+              h('div', null, h('h1', { className: 'TH-web-title' }, '蓝镜'), h('p', { className: 'TH-web-sub' }, `上下文、三档压缩与用量看板 · ${usage.updatedText || ''}`)),
+              h('div', { className: 'TH-web-actions' },
+                h('select', { className: 'TH-web-select', value: sessionId, onChange: (e) => { manualRef.current = true; setSessionId(e.target.value); setOriginal(null) }, 'aria-label': '切换会话' },
+                  h('option', { value: '' }, '不选会话'),
+                  options.map((o) => h('option', { key: o.id, value: o.id }, o.label))),
+                h('button', { type: 'button', className: 'TH-web-btn', disabled: Boolean(busy) || !sessionId, onClick: () => void act('compress'), title: '手动压缩当前会话' }, busy === 'compress' ? '压缩中…' : '手动压缩'),
+                h('button', { type: 'button', className: 'TH-web-btn', disabled: Boolean(busy) || !sessionId, onClick: () => void act('recompress'), title: '重算最近隔间摘要' }, busy === 'recompress' ? '重算中…' : '重算摘要'),
+                h('button', { type: 'button', id: 'TH-web-settings-btn', className: 'TH-web-btn', onClick: () => void openSettings(), 'aria-expanded': settingsOpen ? 'true' : 'false' }, '设置'),
+                h('a', { className: 'TH-web-btn', href: '/api/dsh-ran-scope/v2/export?range=all', download: 'ran-scope-usage.png' }, '导出 PNG'),
+                h('button', { type: 'button', className: 'TH-web-btn', disabled: loading, onClick: () => void load(true) }, loading ? '刷新中…' : '刷新'))),
+            noticeEl,
+            settingsPanel,
+            error ? h('div', { className: 'TH-web-err', role: 'alert' }, `读取失败：${error}`, h('button', { type: 'button', className: 'TH-web-btn', onClick: () => void load(true) }, '重试')) : null,
+            h('div', { className: 'TH-web-grid' },
+              h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '上下文压力'), h('div', { className: 'TH-web-value' }, main.pressureText || '—')),
+              h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '上下文'), h('div', { className: 'TH-web-value' }, `${main.usedText || '—'} / ${main.windowText || '—'}`)),
+              h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '档位'), h('div', { className: 'TH-web-value' }, main.profileText || '—')),
+              h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '状态'), h('div', { className: 'TH-web-value' }, main.stateText || '—'))),
+            h('div', { className: 'TH-web-cols' },
+              h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '用量总览'),
+                h('table', { className: 'TH-web-table' }, h('tbody', null, totals.map((r, i) => h('tr', { key: i }, h('td', null, r[0]), h('td', null, r[1]))))),
+                h('div', { className: 'TH-web-muted' }, usage.note || '')),
+              h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '近 14 天 Token'), chartEl)),
+            h('div', { className: 'TH-web-cols', style: { marginTop: 12 } },
+              h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '隔间'),
+                comps.length === 0 ? h('div', { className: 'TH-web-muted' }, '暂无隔间') : comps.slice(0, expanded ? 50 : 8).map((c) => h('div', { key: c.id, className: 'TH-web-comp' },
+                  h('div', { className: 'TH-web-comp-main' }, h('div', null, `${String(c.id).slice(0, 18)} · ${c.profile} · ${c.seqStart}-${c.seqEnd}`), h('div', { className: 'TH-web-comp-sum' }, c.p1 || '—')),
+                  h('button', { type: 'button', className: 'TH-web-btn', disabled: Boolean(busy), onClick: () => void act('expand', { compartmentId: c.id }) }, c.expanded ? '已展开 · 查看' : '展开'))),
+                comps.length > 8 ? h('button', { type: 'button', className: 'TH-web-btn', onClick: () => setExpanded((v) => !v) }, expanded ? '收起' : `展开更多（${comps.length}）`) : null),
+              h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '模型用量'),
+                h('table', { className: 'TH-web-table' }, h('thead', null, h('tr', null, ['模型', '调用', 'Token', '费用'].map((c) => h('th', { key: c }, c)))),
+                  h('tbody', null, (usage.modelRows || []).slice(0, 6).map((r, i) => h('tr', { key: i }, r.map((cell, j) => h('td', { key: j }, String(cell ?? '—'))))))),
+                h('div', { className: 'TH-web-muted', style: { marginTop: 8 } }, usage.ledgerText || '')),
+              h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '档位要点'),
+                h('table', { className: 'TH-web-table' }, h('tbody', null, (main.profileRows || []).map((r, i) => h('tr', { key: i }, h('td', null, r[0]), h('td', null, r[1]))))),
+                h('div', { className: 'TH-web-muted' }, main.memoryText || '')),
+              h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '上下文构成'),
+                h('table', { className: 'TH-web-table' }, h('tbody', null, (main.breakdown?.rows || []).map((r, i) => h('tr', { key: i }, h('td', null, r[0]), h('td', null, r[1]))))),
+                h('div', { className: 'TH-web-muted' }, main.summaryText || ''))),
+            original ? h('div', { className: 'TH-web-card', style: { marginTop: 12 } },
+              h('div', { className: 'TH-web-label' }, `隔间原文 ${String(original.id).slice(0, 18)}`),
+              h('div', { className: 'TH-web-muted' }, original.p1 || ''),
+              h('div', { className: 'TH-web-original' }, (original.nodes || []).slice(0, 30).map((n, i) => h('div', { key: i, className: 'TH-web-original-node' },
+                `#${n.seq} ${n.role}: ${String(n.text || '').slice(0, 500)}`))),
+              h('button', { type: 'button', className: 'TH-web-btn', style: { marginTop: 8 }, onClick: () => setOriginal(null) }, '关闭原文')) : null))
       }
-
-      function RanScopeIconExport(props) {
-        return h(RanScopeIcon, { size: props?.size || 18 })
-      }
-
+      function NavIcon(props) { return h(Icon, { size: props?.size || 18 }) }
       function apply(ctx) {
-        ctx.slots.inject('main', () => ctx.slots.register({
-          name: 'main',
-          key: ID,
-          inject: () => ({ hooks: { mounted: ctx.sidebarRight.mounted } }),
-        }, RanScopePage))
-        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-          name: 'sidebar.panellist',
-          id: ID,
-          order: 15,
-          label: '蓝镜',
-        }, RanScopeIconExport))
+        ctx.slots.inject('main', () => ctx.slots.register({ name: 'main', key: ID, inject: () => ({ hooks: { mounted: ctx.sidebarRight.mounted } }) }, Page))
+        ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({ name: 'sidebar.panellist', id: 'TH-web-nav', order: 15, label: '蓝镜' }, NavIcon))
       }
-
       module.exports.apply = apply
       module.exports.inject = ['slots', 'sidebarRight']
+      module.exports.Page = Page
+      module.exports.describeActionResult = describeActionResult
+      module.exports.buildSettingsPatch = buildSettingsPatch
       return module.exports
     },
   })

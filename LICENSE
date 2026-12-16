@@ -2,14 +2,6 @@ MIT License
 
 Copyright (c) 2026 Ran Scope contributors — dsh-ran-scope（蓝镜）
 
-Portions of this package are derived from magic-context
-(https://github.com/cortexkit/magic-context), which is licensed under the MIT
-License, Copyright (c) 2025 Ufuk Altinok, together with the DeepSeek Harness
-adapter (Copyright (c) 2026 wukai) and fork modifications (Copyright (c) 2026
-elvisw). See lib/magic/LICENSE and lib/magic/NOTICE for the full upstream
-license and notice text. The bundled ONNX Runtime Web files under vendor/onnx/
-are covered by vendor/onnx/LICENSE.
-
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights

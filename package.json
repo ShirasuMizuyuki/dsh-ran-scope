@@ -1,18 +1,15 @@
 {
   "name": "dsh-ran-scope",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "icon": "./icon.png",
-  "description": "蓝镜：为你提供详细的上下文占用、每轮缓存命中、压缩、历史摘要、项目记忆、向量检索、Token 用量与费用明细",
+  "description": "蓝镜 Ran Scope：DSH / DSH Go 的上下文显示、写作/编辑/编程三档压缩、记忆、向量检索接口、用量账本与统一设置中心",
   "license": "MIT",
   "author": "Ran Scope contributors",
   "files": [
     "lib",
-    "vendor",
     "client.js",
     "cordis.patch.yml",
-    "icon.png",
-    "locale",
-    "assets/placeholder.png"
+    "icon.png"
   ],
   "publishConfig": {
     "access": "public"
@@ -34,6 +31,8 @@
   "main": "lib/index.js",
   "exports": {
     ".": "./lib/index.js",
+    "./api": "./lib/api/index.js",
+    "./types": "./lib/api/types.d.ts",
     "./client": "./client.js",
     "./package.json": "./package.json"
   },
@@ -58,19 +57,19 @@
     "contributes": {
       "composer.strip": [
         {
-          "id": "ctx-strip",
+          "id": "TH-strip",
           "icon": "chart",
-          "panel": "ctx-context"
+          "panel": "TH-context"
         }
       ],
       "turn.note": [
         {
-          "id": "cc-turn"
+          "id": "TH-turn"
         }
       ],
       "panels": [
         {
-          "id": "cc-main",
+          "id": "TH-main",
           "title": {
             "zh": "蓝镜",
             "en": "Ran Scope"
@@ -83,7 +82,7 @@
           ]
         },
         {
-          "id": "cc-usage",
+          "id": "TH-usage",
           "title": {
             "zh": "蓝镜用量",
             "en": "Ran usage"
@@ -96,7 +95,7 @@
           ]
         },
         {
-          "id": "ctx-context",
+          "id": "TH-context",
           "title": {
             "zh": "蓝镜上下文",
             "en": "Ran context"
@@ -108,20 +107,19 @@
           ]
         },
         {
-          "id": "ctx-embedding",
+          "id": "TH-settings",
           "title": {
-            "zh": "蓝镜向量",
-            "en": "Ran embedding"
+            "zh": "蓝镜设置",
+            "en": "Ran settings"
           },
-          "icon": "model",
+          "icon": "settings",
           "placement": [
             "session.tab",
             "features"
           ]
         }
       ]
-    },
-    "assets": "assets"
+    }
   },
   "repository": {
     "type": "git",
