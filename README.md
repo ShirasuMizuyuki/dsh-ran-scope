@@ -6,7 +6,7 @@
 
 蓝镜是面向 DeepSeek Harness（DSH）与 DSH Go 的上下文与用量看板插件：实时展示上下文压力、构成百分比与饼图、缓存命中与每轮 Token / 费用；按写作、编辑、编程三档自动整理旧对话；提供可逆的工具结果回收、项目记忆与向量检索接口；查询 DeepSeek 余额、安全删除会话与清理残留；并用一个统一设置中心管理全部参数。
 
-**v0.2.1 · engine 2.4.0** · DSH Go + DSH Web · MIT
+**v0.2.1 · engine 2.4.1** · DSH Go + DSH Web · MIT
 
 ## 功能亮点
 
@@ -55,7 +55,7 @@ https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/main/market/inde
 - `lib/memory` 会话/项目记忆与检索
 - `lib/ui` Go/网页/导出共用数据模型与原生视图（构成百分比/donut、余额、会话管理）
 - `lib/sessions` 活会话列表、墓碑校验、删除编排（只调宿主接缝）、残留体检/清理
-- `lib/api` 公共 API（`dsh-ran-scope/api`，apiVersion 1 / engineVersion 2.4.0）
+- `lib/api` 公共 API（`dsh-ran-scope/api`，apiVersion 1 / engineVersion 2.4.1）
 - `lib/adapters/dsh` DSH 适配器（pre-step、post-execute 打标、request-error 应急、工具、命令、4 面板、HTTP 路由）
 - `client.js` 网页看板（`TH-web-*`，动态渲染设置中心）
 - `scripts/import-legacy.mjs` 仅离线手动执行，不随运行时加载，不在发布 files 中
@@ -85,7 +85,7 @@ https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/main/market/inde
 - **U2 构成百分比与 donut**：`main.breakdown.items` 每项含整数 `percent`（分母为五项合计，最大余数法保证合计 100，全 0 时为 0），`rows` 为「token · 百分比」，`chart` 为 donut 数据；`TH-main` / `TH-context` 与网页（`TH-web-donut`）共用同一模型。
 - **U3 用量余额**：`lib/ledger/balance.js` 用 Node 内置 `fetch` 查询 `https://api.deepseek.com/user/balance`，10s 超时、单飞、TTL（`usage.balance.refreshSec`，最小 60s）、失败保留上次结果。密钥来源 `auto`（经 DSH `credentials` 公开服务）/ `manual`（`secrets.json` 0600，仅回显 `sk-…abcd` 掩码）/ `off`。来源列统一中文「官方账号 / 中转账号 / 未知来源」。`TH-usage` 与网页均有余额卡与「刷新余额」。
 - **U4 会话删除与残留清理**：`lib/sessions/*` 以 `cleanup-session-residue.py` 行为规则重构（不 spawn python）。活会话删除只走宿主 `sessionPersistence.dshGoDeletion` 安全接缝（版本标记、hooks、错误映射与 DSH Go 桥一致），不可用返回 `RANSCOPE_SESSION_DELETE_UNAVAILABLE`；残留清理默认 dry-run，L1 可清（空残留目录、token 缓存过期键、projcache 孤儿、可选蓝镜缓存），L2 墓碑槽 / L3 workspace 孤儿需显式授权 + force，risky 只报告；改写 JSON 前 `*.pre-cleanup` 备份、temp+rename 原子写、写清单日志。UI 位于 `TH-settings`「会话管理」区与网页设置层，不新增面板。
-- **版本与契约**：package 0.2.1 / `ENGINE_VERSION` 2.4.0 / config v4（v3→v4 备份 `config.v3.backup.json` 迁移）/ settings schema 4 / dashboard schema 3；新增 schema `usageBalance:1`、`secrets:1`、`sessionSummary:1`、`residuePlan:1`、`deleteResult:1`、`cleanResult:1`。
+- **版本与契约**：package 0.2.1 / `ENGINE_VERSION` 2.4.1 / config v4（v3→v4 备份 `config.v3.backup.json` 迁移）/ settings schema 4 / dashboard schema 3；新增 schema `usageBalance:1`、`secrets:1`、`sessionSummary:1`、`residuePlan:1`、`deleteResult:1`、`cleanResult:1`。
 - **新增 HTTP 路由**：`GET /api/dsh-ran-scope/v2/usage/balance`、`POST .../usage/balance/refresh`、`GET .../sessions?offset=&limit=`、`POST .../sessions/delete`、`GET .../sessions/residues`、`POST .../sessions/residues/clean`。
 - **新增动作 ID**：`TH-action-balance-refresh`、`TH-action-session-delete`、`TH-action-session-select`、`TH-action-session-scan`、`TH-action-session-page-prev`、`TH-action-session-page-next`、`TH-action-session-residue-select`、`TH-action-session-residue-scan`、`TH-action-session-residue-clean`。
 

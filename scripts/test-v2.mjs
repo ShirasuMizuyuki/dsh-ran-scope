@@ -244,7 +244,7 @@ await test('public API returns pure JSON, capabilities and events contract', asy
   const cap = api.capabilities();
   assert.deepEqual(JSON.parse(JSON.stringify(cap)), cap);
   assert.equal(cap.apiVersion, '1');
-  assert.equal(cap.engineVersion, '2.4.0');
+  assert.equal(cap.engineVersion, '2.4.1');
   assert.deepEqual(cap.profiles, ['writing', 'editing', 'coding']);
   assert.ok(cap.schemas.compartment);
   assert.deepEqual(JSON.parse(JSON.stringify(api.config.get())), api.config.get());
@@ -982,7 +982,7 @@ await test('B2 native TH panel actions give visible feedback in every branch', a
   assert.ok(ok.toast.includes('已压缩') || ok.toast.includes('压缩完成'), ok.toast);
   assert.ok([...ok.toast].length <= 40);
   assert.equal(commits.length, 1);
-  assert.equal(ok.refresh, true);
+  assert.equal("refresh" in ok, false, "deferred result must not carry refresh");
   // 无可压段
   currentSnap = { ...currentSnap, nodes: currentSnap.nodes.slice(0, 3).map((n) => ({ ...n, tokens: 10 })) };
   const small = await run('TH-action-compress', { sessionId: 'p-sess' });

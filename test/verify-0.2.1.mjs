@@ -100,7 +100,7 @@ const ok = (name) => { passed += 1; console.log(`PASS ${passed}. ${name}`); };
   assert.equal(validateSettingsPatch(api.config.get(), { usage: { balance: { apiKey: 'x\u0001y' } } }).ok, false);
   assert.equal(api.settings.update({ usage: { balance: { apiKey: '' } } }).ok, true);
   assert.equal(api.settings.get().model.secret.configured, false);
-  assert.equal(api.capabilities().engineVersion, '2.4.0');
+  assert.equal(api.capabilities().engineVersion, '2.4.1');
   assert.ok(api.capabilities().features.includes('usage-balance'));
   assert.equal(api.capabilities().schemas.usageBalance, 1);
 
@@ -285,6 +285,25 @@ const ok = (name) => { passed += 1; console.log(`PASS ${passed}. ${name}`); };
     assert.ok(emitted.length > 0); assert.ok(emitted[0].sessions && emitted[0].residues);
     const refresh = await panels['TH-usage'].actions['TH-action-balance-refresh']().result();
     assert.match(refresh.toast, /未配置|余额/);
+    assert.equal('refresh' in refresh, false, 'deferred result must not carry refresh');
+    // 延后 result 只允许 insert / copy / toast / patch；复核所有 result 块没有 refresh 字段。
+    const panelsSrc = readFileSync(new URL('../lib/adapters/dsh/panels.js', import.meta.url), 'utf8');
+    let cursor = 0; let deferredBlocks = 0;
+    for (;;) {
+      const at = panelsSrc.indexOf('result: async', cursor);
+      if (at === -1) break;
+      const arrow = panelsSrc.indexOf('=>', at);
+      const open = panelsSrc.indexOf('{', arrow);
+      let depth = 0; let i = open;
+      for (; i < panelsSrc.length; i += 1) {
+        if (panelsSrc[i] === '{') depth += 1;
+        else if (panelsSrc[i] === '}') { depth -= 1; if (depth === 0) break; }
+      }
+      const body = panelsSrc.slice(open, i + 1);
+      assert.equal(/refresh\s*:/.test(body), false, 'deferred result block must not carry refresh');
+      deferredBlocks += 1; cursor = i + 1;
+    }
+    assert.ok(deferredBlocks >= 5, `checked deferred result blocks: ${deferredBlocks}`);
     ok('适配器 4 面板 + 6 新路由 + ETag/304 + 确认门槛 + 不可用提示 + 设置数据 feed');
   } finally { if (prevHome === undefined) delete process.env.DSH_HOME; else process.env.DSH_HOME = prevHome; }
 }
