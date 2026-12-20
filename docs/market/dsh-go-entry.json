@@ -1,6 +1,6 @@
 {
   "name": "dsh-ran-scope",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "title": {
     "zh": "蓝镜",
     "en": "Ran Scope"
@@ -26,10 +26,10 @@
     "会话管理"
   ],
   "screenshots": [
-    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.1/docs/assets/banner.png",
-    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.1/docs/assets/features.png",
-    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.1/docs/assets/settings.png",
-    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.1/docs/assets/sessions.png"
+    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.2/docs/assets/banner.png",
+    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.2/docs/assets/features.png",
+    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.2/docs/assets/settings.png",
+    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.2/docs/assets/sessions.png"
   ],
   "homepage": "https://github.com/ShirasuMizuyuki/dsh-ran-scope"
 }

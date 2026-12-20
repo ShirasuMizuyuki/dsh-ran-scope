@@ -1,6 +1,6 @@
 {
   "name": "dsh-ran-scope",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "icon": "./icon.png",
   "description": "蓝镜 Ran Scope：DSH / DSH Go 的上下文显示、写作/编辑/编程三档压缩、记忆、向量检索接口、用量账本与统一设置中心",
   "license": "MIT",

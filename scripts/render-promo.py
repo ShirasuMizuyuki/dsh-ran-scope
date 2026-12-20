@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""蓝镜 Ran Scope 0.2.1 / v2.4 宣传图（纯代码绘制，无外部素材）。"""
+"""蓝镜 Ran Scope 0.2.2 / v2.4.1 宣传图（纯代码绘制，无外部素材）。"""
 from PIL import Image, ImageDraw, ImageFont, ImageFilter, ImageOps
 import os, random, math
 
@@ -164,7 +164,7 @@ def banner():
     d = ImageDraw.Draw(img)
 
     chip(d, 72, 56, "DSH / DSH Go 插件", 26, fill=(34, 54, 112), outline=(92, 126, 190), color=C_ACC)
-    ver = "v0.2.1 · v2.4"
+    ver = "v0.2.2 · v2.4.1"
     vw = int(d.textlength(ver, font=F(26))) + 48
     chip(d, W - 72 - vw, 56, ver, 26, fill=(34, 54, 112), outline=(92, 126, 190), color=C_ACC)
 
@@ -221,7 +221,7 @@ def banner():
         d.text((qx + 14, qy + 8), k, font=F(18), fill=C_DIM)
         d.text((qx + 14, qy + 31), v, font=F(21), fill=col)
 
-    d.text((px + 32, py + 556), "v0.2.1 新增：构成饼图 · 余额查询 · 会话管理", font=F(18), fill=C_DIM)
+    d.text((px + 32, py + 556), "v0.2.2 · engine 2.4.1 · 修复延后动作 refresh 违规", font=F(18), fill=C_DIM)
 
     img.convert("RGB").save(os.path.join(OUT, "banner.png"), optimize=True)
 
@@ -232,7 +232,7 @@ def features():
     img = bg(W, H, seed=23)
     d = ImageDraw.Draw(img)
     d.text((80, 52), "一眼看清，压得准，找得回", font=F(60), fill=C_TEXT, stroke_width=1, stroke_fill=C_TEXT)
-    d.text((82, 130), "蓝镜 Ran Scope · DSH / DSH Go 上下文与用量看板 · v0.2.1", font=F(28), fill=C_SUB)
+    d.text((82, 130), "蓝镜 Ran Scope · DSH / DSH Go 上下文与用量看板 · v0.2.2", font=F(28), fill=C_SUB)
 
     cards = [
         ("上下文透视", "压力、五项构成百分比（合计恒为 100）、缓存命中、每轮 Token 与费用；状态条与回合尾注随时可见", C_ACC),
@@ -263,7 +263,7 @@ def settings():
     img = bg(W, H, seed=37)
     d = ImageDraw.Draw(img)
     d.text((80, 52), "一个设置中心，管理全部", font=F(58), fill=C_TEXT, stroke_width=1, stroke_fill=C_TEXT)
-    d.text((82, 128), "v0.2.1 新增「用量与余额」「会话管理」；DSH Go 与 DSH 网页共用同一份设置模型。", font=F(26), fill=C_SUB)
+    d.text((82, 128), "v0.2.2 修复延后动作 refresh 违规 ·「用量与余额」「会话管理」设置同源", font=F(26), fill=C_SUB)
 
     nav = ["压缩设置", "记忆设置", "向量检索", "命令与界面", "用量与余额", "会话管理", "维护"]
     lx, ly, lw, lh = 80, 196, 270, 580
