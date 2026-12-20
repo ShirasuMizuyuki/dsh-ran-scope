@@ -45,7 +45,38 @@
 .TH-web-original{max-height:260px;overflow:auto;border:1px solid var(--dsw-alias-border-l2,#e5e7eb);border-radius:9px;padding:8px;margin-top:8px;font-size:12px;line-height:18px;white-space:pre-wrap}
 .TH-web-original-node{padding:4px 0;border-top:1px dashed var(--dsw-alias-border-l1,#eef1f6)}
 .TH-web-original-node:first-child{border-top:0}
-@media(prefers-color-scheme:dark){#TH-web-root.TH-web-page{color:var(--dsw-alias-label-primary,#e5e7eb);background:var(--dsw-alias-bg-base,#0f172a)}.TH-web-card,.TH-web-settings{background:var(--dsw-alias-bg-layer-1,rgba(255,255,255,.04))}}
+.TH-web-donut-wrap{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.TH-web-donut{width:120px;height:120px;flex:0 0 auto}
+.TH-web-donut-track{stroke:var(--dsw-alias-border-l1,#e5e7eb)}
+.TH-web-donut-seg-0{stroke:var(--dsw-alias-chart-1,#2563eb);background-color:var(--dsw-alias-chart-1,#2563eb)}
+.TH-web-donut-seg-1{stroke:var(--dsw-alias-chart-2,#0891b2);background-color:var(--dsw-alias-chart-2,#0891b2)}
+.TH-web-donut-seg-2{stroke:var(--dsw-alias-chart-3,#7c3aed);background-color:var(--dsw-alias-chart-3,#7c3aed)}
+.TH-web-donut-seg-3{stroke:var(--dsw-alias-chart-4,#d97706);background-color:var(--dsw-alias-chart-4,#d97706)}
+.TH-web-donut-seg-4{stroke:var(--dsw-alias-chart-5,#059669);background-color:var(--dsw-alias-chart-5,#059669)}
+.TH-web-donut-legend{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--dsw-alias-label-secondary,#4b5563)}
+.TH-web-donut-legend-item{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.TH-web-donut-dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+.TH-web-donut-empty{padding:12px 0}
+.TH-web-balance-card{min-width:0}
+.TH-web-balance-value{font-size:18px;font-weight:700;margin-top:4px;font-variant-numeric:tabular-nums}
+.TH-web-balance-caption{font-size:11px;color:var(--dsw-alias-label-tertiary,#6b7280);margin-top:2px;line-height:16px}
+.TH-web-session{margin-top:14px;border-top:1px solid var(--dsw-alias-border-l1,#eef1f6);padding-top:12px}
+.TH-web-session h3{margin:0 0 6px;font-size:13px}
+.TH-web-session-list{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:260px;overflow:auto}
+.TH-web-session-row{display:flex;gap:8px;align-items:flex-start;font-size:12px;padding:4px 0;border-top:1px solid var(--dsw-alias-border-l1,#eef1f6)}
+.TH-web-session-row:first-child{border-top:0}
+.TH-web-session-row-main{flex:1 1 auto;min-width:0}
+.TH-web-session-row-sub{color:var(--dsw-alias-label-tertiary,#6b7280);font-size:11px}
+.TH-web-session-actions{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.TH-web-session-result{margin-top:6px;font-size:11px;color:var(--dsw-alias-label-secondary,#4b5563);white-space:pre-wrap}
+.TH-web-session-risky{font-size:11px;color:#b45309}
+@media(prefers-color-scheme:dark){#TH-web-root.TH-web-page{color:var(--dsw-alias-label-primary,#e5e7eb);background:var(--dsw-alias-bg-base,#0f172a)}.TH-web-card,.TH-web-settings{background:var(--dsw-alias-bg-layer-1,rgba(255,255,255,.04))}
+.TH-web-donut-seg-0{stroke:var(--dsw-alias-chart-1,#60a5fa);background-color:var(--dsw-alias-chart-1,#60a5fa)}
+.TH-web-donut-seg-1{stroke:var(--dsw-alias-chart-2,#22d3ee);background-color:var(--dsw-alias-chart-2,#22d3ee)}
+.TH-web-donut-seg-2{stroke:var(--dsw-alias-chart-3,#a78bfa);background-color:var(--dsw-alias-chart-3,#a78bfa)}
+.TH-web-donut-seg-3{stroke:var(--dsw-alias-chart-4,#fbbf24);background-color:var(--dsw-alias-chart-4,#fbbf24)}
+.TH-web-donut-seg-4{stroke:var(--dsw-alias-chart-5,#34d399);background-color:var(--dsw-alias-chart-5,#34d399)}
+.TH-web-session-risky{color:#fbbf24}}
 `
   const REASON_TEXT = {
     'too-small': '没有可压缩的段落', 'all-protected-tail': '尾部受保护，暂无可压段',
@@ -85,11 +116,11 @@
         return next
       }
       const getPath = (obj, path) => { let cur = obj; for (const k of String(path).split('.')) { if (cur === null || cur === undefined) return undefined; cur = cur[k] } return cur }
-      function buildSettingsPatch(config, model) {
+      function buildSettingsPatch(config, model, secretPatch) {
         const patch = {}
         for (const section of model?.sections || []) {
           for (const f of section.fields || []) {
-            if (f.readOnly || f.section === 'maintenance') continue
+            if (f.readOnly || f.secret || f.section === 'maintenance') continue
             let v = getPath(config, f.path)
             if (f.type === 'number' || f.type === 'integer') {
               v = Number(v)
@@ -101,6 +132,13 @@
             for (let i = 0; i < keys.length - 1; i += 1) { cur[keys[i]] = cur[keys[i]] && typeof cur[keys[i]] === 'object' ? cur[keys[i]] : {}; cur = cur[keys[i]] }
             cur[keys[keys.length - 1]] = v
           }
+        }
+        for (const [path, value] of Object.entries(secretPatch || {})) {
+          if (typeof value !== 'string') continue
+          let cur = patch
+          const keys = path.split('.')
+          for (let i = 0; i < keys.length - 1; i += 1) { cur[keys[i]] = cur[keys[i]] && typeof cur[keys[i]] === 'object' ? cur[keys[i]] : {}; cur = cur[keys[i]] }
+          cur[keys[keys.length - 1]] = value
         }
         return patch
       }
@@ -117,6 +155,26 @@
         return h('div', null,
           h('div', { className: 'TH-web-chart' }, values.map((v, i) => h('div', { key: i, className: 'TH-web-bar', style: { height: `${Math.max(2, Math.round(((Number(v) || 0) / max) * 100))}%` }, title: `${chart.categories?.[i] || ''}: ${compact(v)}` }))),
           h('div', { className: 'TH-web-days' }, (chart.categories || []).map((c, i) => h('span', { key: i, className: 'TH-web-day' }, c))))
+      }
+      const bytesText = (n) => { const v = Number(n) || 0; if (v < 1024) return `${Math.round(v)} B`; if (v < 1024 * 1024) return `${(v / 1024).toFixed(1)} KiB`; return `${(v / 1024 / 1024).toFixed(1)} MiB` }
+      function Donut(props) {
+        const items = Array.isArray(props?.items) ? props.items : []
+        const total = items.reduce((n, it) => n + (Number(it?.tokens) || 0), 0)
+        if (!items.length || total <= 0) return h('div', { className: 'TH-web-donut-empty TH-web-muted' }, '暂无上下文构成数据')
+        let offset = 0
+        const circles = items.map((it, idx) => {
+          const p = Number(it.percent) || 0
+          if (p <= 0) return null
+          const dash = `${p} ${100 - p}`
+          const dashOffset = 25 - offset
+          offset += p
+          return h('circle', { key: it.key || idx, className: `TH-web-donut-seg TH-web-donut-seg-${idx % 5}`, cx: 21, cy: 21, r: 15.9155, fill: 'none', strokeWidth: 6, strokeDasharray: dash, strokeDashoffset: dashOffset })
+        })
+        return h('div', { className: 'TH-web-donut-wrap' },
+          h('svg', { className: 'TH-web-donut', viewBox: '0 0 42 42', role: 'img', 'aria-label': '上下文构成饼图' },
+            h('circle', { className: 'TH-web-donut-track', cx: 21, cy: 21, r: 15.9155, fill: 'none', strokeWidth: 6 }), circles),
+          h('div', { className: 'TH-web-donut-legend' }, items.map((it, idx) => h('span', { key: it.key || idx, className: 'TH-web-donut-legend-item' },
+            h('i', { className: `TH-web-donut-dot TH-web-donut-seg-${idx % 5}` }), `${it.label || ''} ${Number(it.percent) || 0}%`))))
       }
       function Field(props) {
         const id = `TH-web-field-${props.name}`
@@ -141,7 +199,18 @@
         const [settingsLoading, setSettingsLoading] = React.useState(false)
         const [settingsSaving, setSettingsSaving] = React.useState(false)
         const [settingsError, setSettingsError] = React.useState('')
-        const etagRef = React.useRef(''); const abortRef = React.useRef(null); const aliveRef = React.useRef(true); const manualRef = React.useRef(false); const noticeTimerRef = React.useRef(null)
+        const [secretValues, setSecretValues] = React.useState({})
+        const [secretDirty, setSecretDirty] = React.useState({})
+        const [sessionsData, setSessionsData] = React.useState(null)
+        const [residuesData, setResiduesData] = React.useState(null)
+        const [sessionOffset, setSessionOffset] = React.useState(0)
+        const [sessionsLoading, setSessionsLoading] = React.useState(false)
+        const [selectedSessions, setSelectedSessions] = React.useState([])
+        const [selectedResidues, setSelectedResidues] = React.useState([])
+        const [sessionBusy, setSessionBusy] = React.useState('')
+        const [sessionResult, setSessionResult] = React.useState(null)
+        const [residueResult, setResidueResult] = React.useState(null)
+        const etagRef = React.useRef(''); const abortRef = React.useRef(null); const aliveRef = React.useRef(true); const manualRef = React.useRef(false); const noticeTimerRef = React.useRef(null); const residueTouchedRef = React.useRef(false)
         const showNotice = React.useCallback((text, tone = 'info') => {
           setNotice({ text, tone })
           if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current)
@@ -196,8 +265,101 @@
             else setError(msg)
           } finally { if (aliveRef.current) setBusy('') }
         }, [busy, load, sessionId, showNotice])
+        const loadSessions = React.useCallback(async (offset = 0) => {
+          setSessionsLoading(true)
+          try {
+            const res = await fetch(`/api/dsh-ran-scope/v2/sessions?offset=${Number(offset) || 0}&limit=20`, { credentials: 'same-origin' })
+            const body = await res.json().catch(() => null)
+            if (!res.ok || !body || body.ok !== true) throw new Error(body?.message || `HTTP ${res.status}`)
+            setSessionsData(body)
+            setSessionOffset(Number(body.offset) || 0)
+          } catch (reason) { showNotice(`会话列表读取失败：${reason instanceof Error ? reason.message : String(reason)}`, 'bad') }
+          finally { setSessionsLoading(false) }
+        }, [showNotice])
+        const loadResidues = React.useCallback(async () => {
+          try {
+            const res = await fetch('/api/dsh-ran-scope/v2/sessions/residues', { credentials: 'same-origin' })
+            const body = await res.json().catch(() => null)
+            if (!res.ok || !body || body.ok === false) throw new Error(body?.message || `HTTP ${res.status}`)
+            setResiduesData(body)
+            const items = Array.isArray(body.items) ? body.items : []
+            setSelectedResidues((prev) => {
+              if (!residueTouchedRef.current) return items.filter((i) => i.level === 'L1' && i.kind !== 'ranscope-cache' && i.safe !== false).map((i) => i.id)
+              return prev.filter((id) => items.some((i) => i.id === id && i.safe !== false))
+            })
+          } catch (reason) { showNotice(`残留体检失败：${reason instanceof Error ? reason.message : String(reason)}`, 'bad') }
+        }, [showNotice])
+        const refreshBalance = React.useCallback(async () => {
+          if (busy) return
+          setBusy('balance'); setError('')
+          try {
+            const res = await fetch('/api/dsh-ran-scope/v2/usage/balance/refresh', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' })
+            const body = await res.json().catch(() => null)
+            if (!res.ok || !body || body.ok !== true) throw new Error(body?.message || `HTTP ${res.status}`)
+            showNotice('余额已更新', 'good')
+            await load(true)
+          } catch (reason) { showNotice(`余额查询：${reason instanceof Error ? reason.message : String(reason)}`, 'bad') }
+          finally { setBusy('') }
+        }, [busy, load, showNotice])
+        const clearSecret = React.useCallback(async () => {
+          if (typeof confirm === 'function' && !confirm('确认清除已保存的 API Key？')) return
+          try {
+            const res = await fetch('/api/dsh-ran-scope/v2/settings', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ usage: { balance: { apiKey: '' } } }) })
+            const body = await res.json().catch(() => null)
+            if (!res.ok || !body || body.ok !== true) throw new Error(body?.message || `HTTP ${res.status}`)
+            setSettings(body.config); setSettingsModel(body.model); setSecretValues({}); setSecretDirty({}); etagRef.current = ''
+            showNotice('已清除 API Key', 'good')
+            await load(true)
+          } catch (reason) { showNotice(`清除失败：${reason instanceof Error ? reason.message : String(reason)}`, 'bad') }
+        }, [showNotice, load])
+        const deleteSelectedSessions = React.useCallback(async () => {
+          if (sessionBusy) return
+          if (selectedSessions.length === 0) { showNotice('请先选择要删除的会话', 'warn'); return }
+          if (typeof confirm === 'function' && !confirm('删除不可恢复；仅由宿主安全接缝执行；运行中会话会被拒绝。确认删除所选会话？')) return
+          setSessionBusy('delete')
+          try {
+            const res = await fetch('/api/dsh-ran-scope/v2/sessions/delete', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessionIds: selectedSessions, confirm: true }) })
+            const body = await res.json().catch(() => null)
+            if (!res.ok || !body || body.ok !== true) throw new Error(body?.message || `HTTP ${res.status}`)
+            const results = Array.isArray(body.results) ? body.results : []
+            setSessionResult(results)
+            const okIds = new Set(results.filter((r) => r.ok).map((r) => r.sessionId))
+            setSelectedSessions((prev) => prev.filter((id) => !okIds.has(id)))
+            const fail = results.find((r) => !r.ok)
+            showNotice(okIds.size > 0 ? `已删除 ${okIds.size} 个会话` : (fail?.message || '删除失败'), okIds.size > 0 ? 'good' : 'bad')
+            await loadSessions(sessionOffset)
+          } catch (reason) { showNotice(`删除失败：${reason instanceof Error ? reason.message : String(reason)}`, 'bad') }
+          finally { setSessionBusy('') }
+        }, [sessionBusy, selectedSessions, sessionOffset, loadSessions, showNotice])
+        const cleanSelectedResidues = React.useCallback(async () => {
+          if (sessionBusy) return
+          if (selectedResidues.length === 0) { showNotice('没有可清理的选项', 'warn'); return }
+          const plan = residuesData || {}
+          const chosen = (plan.items || []).filter((i) => selectedResidues.includes(i.id))
+          const hasL2 = chosen.some((i) => i.level === 'L2'); const hasL3 = chosen.some((i) => i.level === 'L3')
+          if (hasL2 && settings?.sessions?.allowTombstonePurge !== true) { showNotice('请先开启并保存「允许清理墓碑槽」', 'warn'); return }
+          if (hasL3 && settings?.sessions?.allowWorkspaceFix !== true) { showNotice('请先开启并保存「允许修复 workspace.json」', 'warn'); return }
+          if ((hasL2 || hasL3) && typeof confirm === 'function' && !confirm('危险操作：将清理墓碑槽 / workspace 孤儿 ID，可能失去已删会话不可复用保证。确认继续？')) return
+          const force = Boolean((hasL2 || hasL3) && plan.dshRunning && ((hasL2 && settings?.sessions?.allowTombstonePurge === true) || (hasL3 && settings?.sessions?.allowWorkspaceFix === true)))
+          setSessionBusy('clean')
+          try {
+            const res = await fetch('/api/dsh-ran-scope/v2/sessions/residues/clean', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ itemIds: selectedResidues, apply: true, confirm: true, force }) })
+            const body = await res.json().catch(() => null)
+            if (!res.ok || !body || body.ok !== true) throw new Error(body?.message || `HTTP ${res.status}`)
+            setResidueResult(body)
+            residueTouchedRef.current = false
+            setSelectedResidues([])
+            showNotice(`清理完成，释放 ${bytesText(body.freedBytes)}`, 'good')
+            await loadResidues()
+            await loadSessions(sessionOffset)
+            await load(true)
+          } catch (reason) { showNotice(`清理失败：${reason instanceof Error ? reason.message : String(reason)}`, 'bad') }
+          finally { setSessionBusy('') }
+        }, [sessionBusy, selectedResidues, residuesData, settings, sessionOffset, loadResidues, loadSessions, load, showNotice])
         const openSettings = React.useCallback(async () => {
           setSettingsOpen(true); setSettingsError(''); setSettingsLoading(true)
+          setSessionResult(null); setResidueResult(null); setSelectedSessions([]); setSelectedResidues([])
+          setSecretValues({}); setSecretDirty({}); residueTouchedRef.current = false
           try {
             const res = await fetch('/api/dsh-ran-scope/v2/settings', { credentials: 'same-origin' })
             const body = await res.json().catch(() => null)
@@ -205,12 +367,19 @@
             setSettings(body.config); setSettingsModel(body.model)
           } catch (reason) { setSettingsError(reason instanceof Error ? reason.message : String(reason)) }
           finally { setSettingsLoading(false) }
-        }, [])
+          void loadSessions(0); void loadResidues()
+        }, [loadSessions, loadResidues])
         const saveSettings = React.useCallback(async () => {
           if (!settings || !settingsModel || settingsSaving) return
           setSettingsSaving(true); setSettingsError('')
           try {
-            const patch = buildSettingsPatch(settings, settingsModel)
+            const secretPatch = {}
+            for (const [path, dirty] of Object.entries(secretDirty)) {
+              if (!dirty) continue
+              const value = String(secretValues[path] ?? '').trim()
+              if (value !== '') secretPatch[path] = value
+            }
+            const patch = buildSettingsPatch(settings, settingsModel, secretPatch)
             const res = await fetch('/api/dsh-ran-scope/v2/settings', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) })
             const body = await res.json().catch(() => null)
             if (!res.ok || !body || body.ok !== true) {
@@ -218,11 +387,12 @@
               throw new Error(detail)
             }
             setSettings(body.config); setSettingsModel(body.model); etagRef.current = ''
+            setSecretValues({}); setSecretDirty({})
             showNotice('设置已保存', 'good')
             await load(true)
           } catch (reason) { const msg = reason instanceof Error ? reason.message : String(reason); setSettingsError(msg); showNotice(`保存失败：${msg}`, 'bad') }
           finally { setSettingsSaving(false) }
-        }, [settings, settingsModel, settingsSaving, showNotice, load])
+        }, [settings, settingsModel, settingsSaving, secretValues, secretDirty, showNotice, load])
         const resetSettings = React.useCallback(async () => {
           if (settingsSaving) return
           if (typeof confirm === 'function' && !confirm('确认恢复默认设置？当前配置会先备份。')) return
@@ -279,6 +449,9 @@
           return () => { disposed = true; stopPolling(); closeSse(); document?.removeEventListener?.('visibilitychange', onVisibility); abortRef.current?.abort?.() }
         }, [load, sessionId, props.initialData])
         const chartEl = React.useMemo(() => h(Chart, { chart: data?.usage?.chart }), [hashStr(JSON.stringify(data?.usage?.chart || {}))])
+        const breakdownItems = data?.main?.breakdown?.items || []
+        const breakdownHash = hashStr(JSON.stringify(breakdownItems))
+        const donutEl = React.useMemo(() => h(Donut, { items: breakdownItems }), [breakdownHash])
         const noticeEl = notice ? h('div', { className: `TH-web-notice TH-web-notice-${notice.tone || 'info'}`, role: 'status' },
           h('span', null, notice.text),
           h('button', { type: 'button', className: 'TH-web-btn', 'aria-label': '关闭提示', onClick: () => setNotice(null) }, '关闭')) : null
@@ -288,6 +461,7 @@
           error ? h('div', { className: 'TH-web-err', role: 'alert' }, `读取失败：${error}`, h('button', { type: 'button', className: 'TH-web-btn', onClick: () => void load(true) }, '重试')) : null)
         const main = data.main || {}; const usage = data.usage || {}; const comps = data.compartments || []; const sessions = data.sessions || []
         const totals = usage.totals || []
+        const balance = usage.balance || data.balance || {}
         const options = []
         if (mounted) options.push({ id: mounted, label: `当前会话 ${mounted.slice(-12)}` })
         for (const s of sessions) if (!options.some((o) => o.id === s.id)) options.push({ id: s.id, label: s.label || s.id })
@@ -299,6 +473,18 @@
               h('span', null, String(f.value ?? getPath(settings, f.path) ?? '—')))
           }
           const id = `TH-web-field-${String(f.path).replace(/[^A-Za-z0-9_-]/g, '-')}`
+          if (f.secret) {
+            const configured = f.configured === true
+            const secretValue = secretValues[f.path] ?? ''
+            return h('div', { key: f.path, className: 'TH-web-field' },
+              h('label', { htmlFor: id }, f.label),
+              h('input', { className: 'TH-web-input', id, type: 'text', autoComplete: 'off', ...(f.maxLength ? { maxLength: f.maxLength } : {}),
+                value: secretValue, placeholder: configured ? `已配置 · ${f.masked || '已保存'}` : '未配置（输入后保存）',
+                onChange: (e) => { const v = e.target.value; setSecretValues((prev) => ({ ...prev, [f.path]: v })); setSecretDirty((prev) => ({ ...prev, [f.path]: true })) } }),
+              configured ? h('button', { type: 'button', id: 'TH-web-secret-clear', className: 'TH-web-btn', onClick: () => void clearSecret() }, '清除已存密钥') : null,
+              h('span', { className: 'TH-web-muted' }, configured ? `已配置 · ${f.masked || '已保存'}（只写不回显）` : '未配置'),
+              f.description ? h('span', { className: 'TH-web-muted' }, f.description) : null)
+          }
           const value = getPath(settings, f.path)
           let control
           if (f.type === 'enum') {
@@ -341,11 +527,46 @@
                   h('button', { type: 'button', id: 'TH-web-vector-test-btn', className: 'TH-web-btn', onClick: () => void vectorAction('test') }, '测试向量'),
                   h('button', { type: 'button', id: 'TH-web-vector-rebuild-btn', className: 'TH-web-btn', onClick: () => void vectorAction('rebuild') }, '重建索引'))) : null,
               h('div', { className: 'TH-web-settings-grid' }, (sec.fields || []).map(renderField))))
+            const sessionList = sessionsData && Array.isArray(sessionsData.sessions) ? sessionsData.sessions : []
+            const sessionManage = h('div', { className: 'TH-web-session', id: 'TH-web-session-manage' },
+              h('h3', { className: 'TH-web-settings-heading' }, '会话管理'),
+              h('div', { className: 'TH-web-muted' }, '删除不可恢复；仅由宿主安全接缝执行；运行中会话会被拒绝。'),
+              h('div', { className: 'TH-web-session-actions' },
+                h('button', { type: 'button', id: 'TH-web-session-refresh', className: 'TH-web-btn', disabled: sessionsLoading, onClick: () => void loadSessions(sessionOffset) }, sessionsLoading ? '读取中…' : '刷新会话列表')),
+              sessionsData ? h(React.Fragment, null,
+                h('div', { className: 'TH-web-muted' }, sessionsData.deleteAvailable === false ? '当前宿主不支持安全删除会话（仅可查看列表）' : `共 ${sessionsData.total ?? 0} 个会话 · 第 ${Math.floor((sessionsData.offset || 0) / 20) + 1} 页`),
+                sessionList.length === 0 ? h('div', { className: 'TH-web-muted' }, '没有可管理的会话') :
+                  h('div', { className: 'TH-web-session-list' }, sessionList.map((s) => h('label', { key: s.sessionId, className: 'TH-web-session-row' },
+                    h('input', { type: 'checkbox', checked: selectedSessions.includes(s.sessionId), disabled: s.deletable === false || sessionsData.deleteAvailable === false,
+                      onChange: (e) => { const on = e.target.checked; setSelectedSessions((prev) => on ? [...new Set([...prev, s.sessionId])] : prev.filter((x) => x !== s.sessionId)) } }),
+                    h('span', { className: 'TH-web-session-row-main' },
+                      h('div', null, `${s.title || '无标题'} · ${String(s.sessionId).slice(-8)}`),
+                      h('div', { className: 'TH-web-session-row-sub' }, `${s.workspace || '未知工作区'} · ${new Date(s.updatedAt || 0).toLocaleString('zh-CN', { hour12: false })} · ${bytesText(s.sizeBytes)}${s.deletable === false ? ` · ${s.reason || '不可删除'}` : ''}`))))),
+                h('div', { className: 'TH-web-session-actions' },
+                  h('button', { type: 'button', id: 'TH-web-session-prev', className: 'TH-web-btn', disabled: sessionsLoading || (sessionsData.offset || 0) <= 0, onClick: () => void loadSessions(Math.max(0, (sessionsData.offset || 0) - 20)) }, '上一页'),
+                  h('button', { type: 'button', id: 'TH-web-session-next', className: 'TH-web-btn', disabled: sessionsLoading || ((sessionsData.offset || 0) + 20 >= (sessionsData.total || 0)), onClick: () => void loadSessions((sessionsData.offset || 0) + 20) }, '下一页'),
+                  h('button', { type: 'button', id: 'TH-web-session-delete', className: 'TH-web-btn', disabled: sessionBusy !== '' || selectedSessions.length === 0 || (sessionsData && sessionsData.deleteAvailable === false), onClick: () => void deleteSelectedSessions() }, sessionBusy === 'delete' ? '正在删除…' : '删除所选会话')),
+                sessionResult ? h('div', { className: 'TH-web-session-result' }, sessionResult.map((r) => `${String(r.sessionId).slice(-12)}：${r.ok ? '已删除' : `${r.message || r.code || '失败'}`}`).join('\n')) : null) : h('div', { className: 'TH-web-muted' }, '尚未读取会话列表'),
+              h('h3', { className: 'TH-web-settings-heading', style: { marginTop: 12 } }, '已删除会话残留清理'),
+              h('div', { className: 'TH-web-muted' }, '残留体检默认只看不改；L2/L3 需先开启上方授权并在危险确认后执行；risky 项只报告不清理。'),
+              h('div', { className: 'TH-web-session-actions' },
+                h('button', { type: 'button', id: 'TH-web-session-residue-scan', className: 'TH-web-btn', onClick: () => { residueTouchedRef.current = false; setSelectedResidues([]); void loadResidues() } }, '重新体检'),
+                h('button', { type: 'button', id: 'TH-web-session-residue-clean', className: 'TH-web-btn', disabled: sessionBusy !== '' || selectedResidues.length === 0, onClick: () => void cleanSelectedResidues() }, sessionBusy === 'clean' ? '正在清理…' : '清理所选')),
+              residuesData ? h(React.Fragment, null,
+                h('div', { className: 'TH-web-muted' }, `${residuesData.dshRunning ? 'DSH 运行中（L2/L3 需强制确认）' : 'DSH 未运行'} · 活会话 ${residuesData.liveSessions ?? 0} · 墓碑 ${residuesData.tombstones ?? 0}`),
+                (residuesData.items || []).length === 0 ? h('div', { className: 'TH-web-muted' }, '没有可清理的残留') :
+                  h('div', { className: 'TH-web-session-list' }, (residuesData.items || []).filter((i) => i.safe !== false).map((i) => h('label', { key: i.id, className: 'TH-web-session-row' },
+                    h('input', { type: 'checkbox', checked: selectedResidues.includes(i.id), onChange: (e) => { const on = e.target.checked; residueTouchedRef.current = true; setSelectedResidues((prev) => on ? [...new Set([...prev, i.id])] : prev.filter((x) => x !== i.id)) } }),
+                    h('span', { className: 'TH-web-session-row-main' },
+                      h('div', null, `${i.level} · ${i.kind} · ${i.count ?? 1} 项`),
+                      h('div', { className: 'TH-web-session-row-sub' }, `${i.target || ''}${i.detail ? ` · ${i.detail}` : ''} · ${bytesText(i.bytes)}`))))),
+                (residuesData.risky || []).length ? h('div', { className: 'TH-web-session-risky' }, `需人工核对 ${residuesData.risky.length} 项（只报告、不清理）：${residuesData.risky.slice(0, 3).map((r) => r.target || r.id).join('；')}`) : null,
+                residueResult ? h('div', { className: 'TH-web-session-result' }, `已清理 · 释放 ${bytesText(residueResult.freedBytes)} · 空目录 ${residueResult.removedDirs} · token ${residueResult.tokenStaleRemoved} · projcache ${residueResult.projcacheRemoved} · 蓝镜缓存 ${residueResult.ranscopeCacheRemoved} · 墓碑 ${residueResult.tombstonesRemoved} · workspace ${residueResult.workspaceFixed}\n清单日志：${String(residueResult.logFile || '').split(/[\\/]/).pop() || '—'}\n备份：${(residueResult.backups || []).length} 个`) : null) : h('div', { className: 'TH-web-muted' }, '尚未体检'))
             const foot = h('div', { className: 'TH-web-settings-foot' },
               h('button', { type: 'button', id: 'TH-web-settings-save-btn', className: 'TH-web-btn', disabled: settingsSaving, onClick: () => void saveSettings() }, settingsSaving ? '保存中…' : '保存设置'),
               h('button', { type: 'button', id: 'TH-web-settings-reset-btn', className: 'TH-web-btn', disabled: settingsSaving, onClick: () => void resetSettings() }, '恢复默认'),
               h('button', { type: 'button', className: 'TH-web-btn', disabled: settingsSaving, onClick: () => setSettingsOpen(false) }, '取消'))
-            body = h(React.Fragment, null, sections, foot)
+            body = h(React.Fragment, null, sections, sessionManage, foot)
           }
           settingsPanel = h('section', { className: 'TH-web-settings', id: 'TH-web-settings', role: 'dialog', 'aria-label': '蓝镜总体设置' },
             h('h2', null, '蓝镜设置'),
@@ -373,10 +594,21 @@
               h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '上下文压力'), h('div', { className: 'TH-web-value' }, main.pressureText || '—')),
               h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '上下文'), h('div', { className: 'TH-web-value' }, `${main.usedText || '—'} / ${main.windowText || '—'}`)),
               h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '档位'), h('div', { className: 'TH-web-value' }, main.profileText || '—')),
-              h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '状态'), h('div', { className: 'TH-web-value' }, main.stateText || '—'))),
+              h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '状态'), h('div', { className: 'TH-web-value' }, main.stateText || '—')),
+              h('div', { className: 'TH-web-card TH-web-balance-card', id: 'TH-web-balance' },
+                h('div', { className: 'TH-web-label' }, '账户余额'),
+                h('div', { className: 'TH-web-balance-value' }, balance.valueText || '—'),
+                h('div', { className: 'TH-web-balance-caption' }, balance.caption || ''),
+                balance.detailText ? h('div', { className: 'TH-web-balance-caption' }, balance.detailText) : null,
+                h('div', { className: 'TH-web-session-actions' },
+                  h('button', { type: 'button', id: 'TH-web-balance-refresh', className: 'TH-web-btn', disabled: Boolean(busy) || balance.canRefresh === false, onClick: () => void refreshBalance() }, busy === 'balance' ? '查询中…' : '刷新余额')),
+                h('div', { className: 'TH-web-muted' }, balance.note || '估算/余额以账单为准'))),
             h('div', { className: 'TH-web-cols' },
               h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '用量总览'),
                 h('table', { className: 'TH-web-table' }, h('tbody', null, totals.map((r, i) => h('tr', { key: i }, h('td', null, r[0]), h('td', null, r[1]))))),
+                (usage.sourceRows && usage.sourceRows.length ? h('table', { className: 'TH-web-table', style: { marginTop: 8 } },
+                  h('thead', null, h('tr', null, ['来源', '调用', 'Token', '费用'].map((c) => h('th', { key: c }, c)))),
+                  h('tbody', null, usage.sourceRows.map((r, i) => h('tr', { key: i }, r.map((cell, j) => h('td', { key: j }, String(cell ?? '—'))))))) : null),
                 h('div', { className: 'TH-web-muted' }, usage.note || '')),
               h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '近 14 天 Token'), chartEl)),
             h('div', { className: 'TH-web-cols', style: { marginTop: 12 } },
@@ -393,7 +625,11 @@
                 h('table', { className: 'TH-web-table' }, h('tbody', null, (main.profileRows || []).map((r, i) => h('tr', { key: i }, h('td', null, r[0]), h('td', null, r[1]))))),
                 h('div', { className: 'TH-web-muted' }, main.memoryText || '')),
               h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '上下文构成'),
-                h('table', { className: 'TH-web-table' }, h('tbody', null, (main.breakdown?.rows || []).map((r, i) => h('tr', { key: i }, h('td', null, r[0]), h('td', null, r[1]))))),
+                h('table', { className: 'TH-web-table' },
+                  h('thead', null, h('tr', null, ['构成', 'Token', '占比'].map((c) => h('th', { key: c }, c)))),
+                  h('tbody', null, (main.breakdown?.items || []).map((it, i) => h('tr', { key: it.key || i },
+                    h('td', null, it.label), h('td', null, compact(it.tokens)), h('td', null, `${Number(it.percent) || 0}%`))))),
+                donutEl,
                 h('div', { className: 'TH-web-muted' }, main.summaryText || ''))),
             original ? h('div', { className: 'TH-web-card', style: { marginTop: 12 } },
               h('div', { className: 'TH-web-label' }, `隔间原文 ${String(original.id).slice(0, 18)}`),

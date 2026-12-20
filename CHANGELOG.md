@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 · 蓝镜 v2.4（2026-12-20）
+
+- **U1 `TH-main` 重排**：上下文压力 → 档位行 → 状态行 → 压缩功能区（手动压缩 primary + 重算摘要同一 `actions`）→ 构成/隔间/记忆/要点 → 面板最底部单独 `actions` 仅含设置按钮。
+- **U2 上下文构成百分比 + 饼图**：五项整数百分比（最大余数法合计 100，全 0 为 0）与 donut 图表数据；Go 与 Web 共用 `lib/ui/model.js`；网页端 `TH-web-donut` SVG 按数据哈希重绘。
+- **U3 用量余额**：`lib/ledger/balance.js` 查询 DeepSeek 官方余额（10s 超时、单飞、TTL、失败保留）；来源中文显示；密钥 `auto`（宿主 `credentials`）/ `manual`（`secrets.json` 0600、掩码回显）/ `off`；`TH-usage` 与网页余额卡与刷新按钮。
+- **U4 会话删除与残留清理**：`lib/sessions/*` 重构 `cleanup-session-residue.py` 规则（不 spawn python）；活会话删除只走宿主 `dshGoDeletion` 安全接缝；残留默认 dry-run，L1/L2/L3 分级、risky 只报告、`*.pre-cleanup` 备份、temp+rename 原子写、清单日志；入口在 `TH-settings`「会话管理」区。
+- **契约**：config v4（v3→v4 备份 `config.v3.backup.json`）、settings schema 4、dashboard schema 3；新增 6 条 HTTP 路由与 9 个 `TH-action-*` 动作 ID；`ENGINE_VERSION` 2.4.0。
+- **文档与代码生图**：README 更新 0.2.1 说明与 v4 配置；`scripts/render-promo.py` 重绘 banner / features / settings / sessions；`scripts/build-market-index.mjs` 生成 DSH 格式 1 市场索引。
+
 ## 0.2.0 · 蓝镜 v2.3（2026-12-16）
 
 - 发布统一设置中心、用量区间显示修复、压缩按钮反馈与三档压缩的稳定版。

@@ -21,19 +21,31 @@ export interface RanScopeConfigV3 {
   commands: { canonical: { status: string; wrapup: string; flush: string; recomp: string } };
   ui: { exportImage: boolean };
 }
-export type RanScopeConfig = RanScopeConfigV3;
+export interface RanScopeConfigV4 {
+  version: 4;
+  engine: RanScopeConfigV3['engine'];
+  memory: RanScopeConfigV3['memory'];
+  vector: RanScopeConfigV3['vector'];
+  commands: RanScopeConfigV3['commands'];
+  ui: RanScopeConfigV3['ui'];
+  usage: { balance: { enabled: boolean; keySource: 'auto' | 'manual' | 'off'; provider: string; refreshSec: number } };
+  sessions: { manage: boolean; allowTombstonePurge: boolean; allowWorkspaceFix: boolean };
+}
+export type RanScopeConfig = RanScopeConfigV4;
 export type SettingsType = 'enum' | 'number' | 'integer' | 'boolean' | 'text';
 export interface SettingsField {
   path: string; section: string; label: string; description: string; type: SettingsType;
   value: unknown; default: unknown; options?: Array<{ label: string; value: string }>;
-  min?: number; max?: number; step?: number; maxLength?: number; advanced: boolean; secret: false; readOnly: boolean;
+  min?: number; max?: number; step?: number; maxLength?: number; advanced: boolean; secret: boolean; readOnly: boolean;
+  writeOnly?: boolean; configured?: boolean; masked?: string;
 }
 export interface SettingsSection { id: string; title: string; description: string; fields: SettingsField[] }
 export interface SettingsModel {
-  schemaVersion: 3; sections: SettingsSection[];
+  schemaVersion: 4; sections: SettingsSection[];
   status: { vector: { enabled: boolean; mode: 'off' | 'auto'; provider: string; providerRegistered: boolean; active: boolean; providers: string[]; available: boolean; text: string } };
+  secret: { configured: boolean; masked: string };
 }
-export interface SettingsPayload { ok: true; schemaVersion: 3; config: RanScopeConfigV3; model: SettingsModel }
+export interface SettingsPayload { ok: true; schemaVersion: 4; config: RanScopeConfigV4; model: SettingsModel }
 
 export interface RanScopeError { ok: false; code: string; message: string; details: unknown; errors?: string[] }
 export interface Ok<T> { ok: true } & T
@@ -123,7 +135,47 @@ export interface RanScopeEventMap {
   'compression:failed': { sessionId: string; stage: 'summarize' | 'publish'; code: string; message: string };
   'usage:recorded': UsageRecord;
   'emergency:reclaimed': { sessionId: string; seqs: number[]; turn?: number; step?: number };
-  'config:changed': { config: RanScopeConfigV3 };
+  'config:changed': { config: RanScopeConfigV4 };
+  'usage:refreshed': { records: number };
+  'balance:updated': UsageBalance;
+  'session:deleted': { results: Array<{ sessionId: string; ok: boolean }> };
+  'sessions:residues-cleaned': { freedBytes: number; logFile: string };
+}
+
+/** UsageBalance v1：不含密钥，只用于展示。 */
+export interface UsageBalance {
+  schemaVersion: 1; provider: string; keySource: 'auto' | 'manual' | 'off';
+  status: 'ok' | 'no-key' | 'error' | 'unsupported';
+  checkedAt: number; currency: string;
+  total: number | null; granted: number | null; toppedUp: number | null;
+  available: boolean; error: string | null;
+}
+export interface BalanceDisplayModel extends UsageBalance {
+  enabled: boolean; keySourceText: string; updatedText: string; valueText: string; caption: string; detailText: string;
+  note: string; canRefresh: boolean;
+}
+export interface SessionSummaryV1 {
+  schemaVersion: 1; sessionId: string; title: string; workspace: string; updatedAt: number; sizeBytes: number;
+  live: true; running: boolean; deletable: boolean; reason: string;
+}
+export interface DeleteResultV1 {
+  schemaVersion: 1; results: Array<{ sessionId: string; ok: boolean; code: string; message: string }>;
+}
+export interface ResidueItemV1 {
+  schemaVersion: 1; id: string; kind: 'empty-dir' | 'token-cache' | 'projcache' | 'ranscope-cache' | 'tombstone' | 'workspace-id';
+  level: 'L1' | 'L2' | 'L3'; bytes: number; count: number; safe: boolean; target: string; detail: string;
+}
+export interface ResiduePlanV1 {
+  schemaVersion: 1; generatedAt: number; dshRunning: boolean; liveSessions: number; tombstones: number;
+  items: ResidueItemV1[];
+  risky: Array<{ id: string; target: string; reason: string; entries?: string[] }>;
+  totals: { L1: number; L2: number; L3: number; bytes: number };
+}
+export interface CleanResultV1 {
+  schemaVersion: 1; ok: true; freedBytes: number; removedDirs: number; tokenStaleRemoved: number;
+  projcacheRemoved: number; ranscopeCacheRemoved: number; tombstonesRemoved: number; workspaceFixed: number;
+  risky: Array<{ id: string; target: string; reason: string; entries?: string[] }>;
+  logFile: string; backups: string[]; items: Array<{ kind: string; ok: boolean; message: string }>;
 }
 
 export interface RanScopeAPI {
@@ -165,10 +217,24 @@ export interface RanScopeAPI {
   usage: {
     summary(range?: UsageRange, sessionId?: string): UsageSummary;
     records(range?: UsageRange, opts?: { sessionId?: string; limit?: number; offset?: number }): Ok<{ total: number; offset: number; limit: number; records: UsageRecord[] }>;
+    balance(opts?: { refresh?: boolean }): Promise<UsageBalance | RanScopeError>;
+    refreshBalance(): Promise<Ok<{ balance: UsageBalance }> | RanScopeError>;
+  };
+  sessions: {
+    list(opts?: { offset?: number; limit?: number }): Ok<{ schemaVersion: 1; total: number; offset: number; limit: number; sessions: SessionSummaryV1[] }> | RanScopeError;
+    delete(sessionIdOrIds: string | string[], opts: { confirm: true }): Promise<Ok<DeleteResultV1> | RanScopeError>;
+    residues(): ResiduePlanV1 | RanScopeError;
+    cleanResidues(opts: { itemIds?: string[]; kinds?: string[]; level?: 'L1' | 'L2' | 'L3'; apply: true; confirm: true; force?: boolean }): Promise<CleanResultV1 | RanScopeError>;
   };
   config: { get(): RanScopeConfigV3; update(patch: Record<string, unknown>): Ok<{ config: RanScopeConfigV3 }> | RanScopeError; reset(confirm: boolean): Ok<{ config: RanScopeConfigV3 }> | RanScopeError };
 }
-export function create(options: { storage: string | { appendSession(id: string, entry: unknown): void }; clock?: { now(): number }; llm?: { run(req: unknown): unknown }; sessionsRoot?: string; logger?: { info(...a: unknown[]): void; warn(...a: unknown[]): void } }): RanScopeAPI;
+export function create(options: {
+  storage: string | { appendSession(id: string, entry: unknown): void; root?: string };
+  clock?: { now(): number }; llm?: { run(req: unknown): unknown }; sessionsRoot?: string;
+  dshHome?: string; resolveHostKey?: () => Promise<string> | string; deleteSession?: (sessionId: string) => Promise<{ ok: boolean; code?: string; message?: string }>;
+  dshRunning?: () => boolean; isRunningSession?: (sessionId: string) => boolean; fetchImpl?: typeof fetch;
+  secretStore?: unknown; logger?: { info(...a: unknown[]): void; warn(...a: unknown[]): void };
+}): RanScopeAPI;
 export function capabilitiesOf(input?: Record<string, unknown>): Record<string, unknown>;
 export const API_VERSION: string;
 export const ENGINE_VERSION: string;

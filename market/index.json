@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "title": {
+    "en": "Ran Scope",
+    "zh": "蓝镜插件"
+  },
+  "description": {
+    "en": "Context and usage dashboard for DSH / DSH Go: context breakdown chart, three compression profiles, memory hooks, balance, and session management.",
+    "zh": "蓝镜 Ran Scope：DSH / DSH Go 的上下文与用量看板插件，带构成饼图、三档压缩、记忆、余额与会话管理。"
+  },
+  "metadata": {
+    "categories": {
+      "context": {
+        "title": {
+          "en": "Context & Memory",
+          "zh": "记忆与上下文"
+        }
+      }
+    },
+    "labels": {},
+    "sortKeys": {}
+  },
+  "plugins": [
+    {
+      "name": "dsh-ran-scope",
+      "title": {
+        "zh": "蓝镜",
+        "en": "Ran Scope"
+      },
+      "description": {
+        "en": "Ran Scope for DSH / DSH Go: context breakdown donut, cache hits, three compression profiles, memory, usage and balance, safe session management, and a unified settings center.",
+        "zh": "蓝镜 Ran Scope：DSH / DSH Go 的上下文显示、写作/编辑/编程三档压缩、记忆、向量检索接口、用量账本与统一设置中心"
+      },
+      "icon": "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/main/icon.png",
+      "author": "ShirasuMizuyuki",
+      "homepage": "https://github.com/ShirasuMizuyuki/dsh-ran-scope#readme",
+      "repository": {
+        "url": "https://github.com/ShirasuMizuyuki/dsh-ran-scope"
+      },
+      "metadata": {
+        "category": "context",
+        "keywords": [
+          "context",
+          "compaction",
+          "memory",
+          "usage",
+          "balance",
+          "sessions",
+          "dsh-go",
+          "上下文"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.2.1",
+          "publishTimestamp": 1797777850,
+          "source": {
+            "type": "npm"
+          },
+          "engines": {
+            "dsh": ">=0.2.1-rc.2 <0.3.0-0 || >=0.3.0-alpha.1 <0.4.0-0"
+          }
+        }
+      ]
+    }
+  ]
+}

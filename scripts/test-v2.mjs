@@ -244,7 +244,7 @@ await test('public API returns pure JSON, capabilities and events contract', asy
   const cap = api.capabilities();
   assert.deepEqual(JSON.parse(JSON.stringify(cap)), cap);
   assert.equal(cap.apiVersion, '1');
-  assert.equal(cap.engineVersion, '2.3.0');
+  assert.equal(cap.engineVersion, '2.4.0');
   assert.deepEqual(cap.profiles, ['writing', 'editing', 'coding']);
   assert.ok(cap.schemas.compartment);
   assert.deepEqual(JSON.parse(JSON.stringify(api.config.get())), api.config.get());
@@ -1006,7 +1006,7 @@ await test('B2 native TH panel actions give visible feedback in every branch', a
   assert.equal(saved.toast, '设置已保存');
   assert.equal(saved.refresh, true);
   const cfg = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8'));
-  assert.equal(cfg.version, 3);
+  assert.equal(cfg.version, 4);
   assert.equal(cfg.engine.enabled, 'shadow'); assert.equal(cfg.engine.profile, 'editing');
   assert.equal(cfg.engine.executeThreshold, 70); assert.equal(cfg.engine.forceThreshold, 90); assert.equal(cfg.engine.cooldownSec, 45);
   assert.equal(cfg.memory.searchLimit, 12); assert.equal(cfg.vector.topK, 8);
@@ -1075,41 +1075,45 @@ await test('B2 web action payload four states and session-not-live validation', 
 });
 
 
-await test('v2.3 config v2→v3 migration preserves values, maps embedding, backs up and writes v3', async () => {
-  const root = mkdtempSync(join(tmpdir(), 'rs-v23-mig-'));
-  const v2 = {
-    version: 2,
+await test('v2.4 config v3→v4 migration preserves values, adds usage/sessions defaults, backs up and writes v4', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'rs-v24-mig-'));
+  const v3 = {
+    version: 3,
     engine: { enabled: 'shadow', profile: 'coding', executeThreshold: 70, forceThreshold: 90, protectTail: { writing: 4, editing: 5, coding: 6 }, cooldownSec: 33, maxInputTokens: 12000, maxOutputTokens: 2048, deadlineMs: 9000, summaryBudget: { p1: 400, p2: 150, p3: 60, p4: 20 }, summarizer: 'default' },
+    memory: { autoPromote: false, promoteThreshold: 40, searchLimit: 7 },
+    vector: { enabled: 'auto', provider: 'stub-vec', model: 'm', dimensions: 8, topK: 9, minScore: 0.3, batchSize: 4, apiKeyEnv: 'STUB_KEY' },
     commands: { canonical: { status: 's1', wrapup: 's2', flush: 's3', recomp: 's4' } },
-    ui: { exportImage: false }, embedding: 'auto', unknownLegacyKey: { keep: false },
+    ui: { exportImage: false }, unknownLegacyKey: { keep: false },
   };
-  writeFileSync(join(root, 'config.json'), JSON.stringify(v2, null, 2));
+  writeFileSync(join(root, 'config.json'), JSON.stringify(v3, null, 2));
   const logger = { info: () => {}, warn: () => {} };
   const api = create({ storage: root, logger });
   const cfg = api.config.get();
-  assert.equal(cfg.version, 3);
+  assert.equal(cfg.version, 4);
   assert.equal(cfg.engine.profile, 'coding'); assert.equal(cfg.engine.executeThreshold, 70); assert.equal(cfg.engine.forceThreshold, 90);
   assert.equal(cfg.engine.protectTail.coding, 6); assert.equal(cfg.engine.cooldownSec, 33); assert.equal(cfg.engine.maxInputTokens, 12000);
   assert.equal(cfg.commands.canonical.wrapup, 's2'); assert.equal(cfg.ui.exportImage, false);
-  assert.equal(cfg.vector.enabled, 'auto'); assert.equal(cfg.vector.provider, ''); assert.equal(cfg.vector.topK, 5); assert.equal(cfg.vector.minScore, 0.2);
-  assert.deepEqual(cfg.memory, { autoPromote: true, promoteThreshold: 60, searchLimit: 10 });
-  assert.equal('embedding' in cfg, false); assert.equal('unknownLegacyKey' in cfg, false);
-  const backupFile = join(root, 'config.v2.backup.json');
-  assert.ok(existsSync(backupFile), 'v2 backup exists');
+  assert.equal(cfg.vector.enabled, 'auto'); assert.equal(cfg.vector.provider, 'stub-vec'); assert.equal(cfg.vector.topK, 9); assert.equal(cfg.vector.minScore, 0.3);
+  assert.deepEqual(cfg.memory, { autoPromote: false, promoteThreshold: 40, searchLimit: 7 });
+  assert.deepEqual(cfg.usage, { balance: { enabled: true, keySource: 'auto', provider: 'deepseek', refreshSec: 300 } });
+  assert.deepEqual(cfg.sessions, { manage: true, allowTombstonePurge: false, allowWorkspaceFix: false });
+  assert.equal('unknownLegacyKey' in cfg, false);
+  const backupFile = join(root, 'config.v3.backup.json');
+  assert.ok(existsSync(backupFile), 'v3 backup exists');
   const backup = JSON.parse(readFileSync(backupFile, 'utf8'));
-  assert.equal(backup.version, 2); assert.equal(backup.embedding, 'auto');
+  assert.equal(backup.version, 3);
   const disk = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8'));
-  assert.equal(disk.version, 3); assert.equal(disk.vector.enabled, 'auto'); assert.equal('embedding' in disk, false);
-  // 无配置生成 v3 默认
-  const root2 = mkdtempSync(join(tmpdir(), 'rs-v23-default-'));
+  assert.equal(disk.version, 4); assert.equal(disk.vector.provider, 'stub-vec');
+  // 无配置生成 v4 默认
+  const root2 = mkdtempSync(join(tmpdir(), 'rs-v24-default-'));
   const api2 = create({ storage: root2, logger });
   const def = api2.config.get();
-  assert.equal(def.version, 3); assert.equal(def.memory.autoPromote, true); assert.equal(def.vector.enabled, 'off');
-  // v3 往返读写稳定
+  assert.equal(def.version, 4); assert.equal(def.memory.autoPromote, true); assert.equal(def.vector.enabled, 'off');
+  // v4 往返读写稳定
   assert.equal(api2.config.update({ memory: { searchLimit: 7 }, vector: { topK: 9 } }).ok, true);
   const api3 = create({ storage: root2, logger });
   const reread = api3.config.get();
-  assert.equal(reread.memory.searchLimit, 7); assert.equal(reread.vector.topK, 9); assert.equal(reread.version, 3);
+  assert.equal(reread.memory.searchLimit, 7); assert.equal(reread.vector.topK, 9); assert.equal(reread.version, 4);
 });
 
 await test('v2.3 settings validation rejects invalid/unknown patches and reset requires confirm+backup', async () => {
@@ -1150,7 +1154,7 @@ await test('v2.3 settings validation rejects invalid/unknown patches and reset r
   assert.equal(JSON.parse(readFileSync(file, 'utf8')).engine.enabled, 'on');
   const reset = api.config.reset(true);
   assert.equal(reset.ok, true); assert.equal(events, 2);
-  assert.equal(reset.config.version, 3); assert.equal(reset.config.engine.executeThreshold, 65); assert.equal(reset.config.memory.searchLimit, 10);
+  assert.equal(reset.config.version, 4); assert.equal(reset.config.engine.executeThreshold, 65); assert.equal(reset.config.memory.searchLimit, 10);
   assert.ok(existsSync(join(root, 'config.backup.json')));
   const backup = JSON.parse(readFileSync(join(root, 'config.backup.json'), 'utf8'));
   assert.equal(backup.engine.enabled, 'on');
@@ -1184,8 +1188,8 @@ await test('v2.3 settings API routes: GET/POST /settings, reset, cache invalidat
   const dashRoute = routes.get('/api/dsh-ran-scope/v2/dashboard');
   const getRes = await settingsRoute.fetch(new Request('http://localhost/api/dsh-ran-scope/v2/settings'));
   assert.equal(getRes.status, 200); const getBody = await getRes.json();
-  assert.equal(getBody.ok, true); assert.equal(getBody.schemaVersion, 3); assert.equal(getBody.config.version, 3);
-  assert.deepEqual(getBody.model.sections.map((x) => x.id), ['compression', 'memory', 'vector', 'commands', 'maintenance']);
+  assert.equal(getBody.ok, true); assert.equal(getBody.schemaVersion, 4); assert.equal(getBody.config.version, 4);
+  assert.deepEqual(getBody.model.sections.map((x) => x.id), ['compression', 'memory', 'vector', 'commands', 'usage', 'sessions', 'maintenance']);
   const modelPaths = new Set(getBody.model.sections.flatMap((s) => s.fields.map((f) => f.path)));
   for (const f of SETTINGS_FIELDS) assert.ok(modelPaths.has(f.path), `missing field ${f.path}`);
   const etag = getRes.headers.get('etag');
@@ -1200,7 +1204,7 @@ await test('v2.3 settings API routes: GET/POST /settings, reset, cache invalidat
   assert.equal(postBody.config.memory.searchLimit, 8); assert.equal(changeEvents, 1);
   assert.ok(defs['ctx-route-wrap']); assert.equal(defs['ctx-wrapup'], undefined, 'command re-registered');
   const disk = JSON.parse(readFileSync(join(root, 'config.json'), 'utf8'));
-  assert.equal(disk.version, 3); assert.equal(disk.engine.enabled, 'on'); assert.equal(disk.commands.canonical.wrapup, 'ctx-route-wrap');
+  assert.equal(disk.version, 4); assert.equal(disk.engine.enabled, 'on'); assert.equal(disk.commands.canonical.wrapup, 'ctx-route-wrap');
   const dash2 = await dashRoute.fetch(new Request('http://localhost/api/dsh-ran-scope/v2/dashboard'));
   assert.notEqual(etag1, dash2.headers.get('etag'), 'dashboard cache invalidated');
   const beforeInvalid = readFileSync(join(root, 'config.json'), 'utf8');
@@ -1279,7 +1283,7 @@ await test('v2.3 runtime: memory settings, vector provider config/test/rebuild, 
   const vr = await api.settings.vectorRebuild(); assert.equal(vr.ok, true); assert.equal(vr.result.indexed, 5);
   assert.equal(testCalls[0].model, 'embed-x'); assert.equal(rebuildCalls[0].batchSize, 8);
   const sm = api.settings.get();
-  assert.equal(sm.schemaVersion, 3); assert.ok(sm.model.status.vector.text.includes('stub-vec'));
+  assert.equal(sm.schemaVersion, 4); assert.ok(sm.model.status.vector.text.includes('stub-vec'));
   // 无 provider 的可读提示
   const root2 = mkdtempSync(join(tmpdir(), 'rs-v23-novec-'));
   const api2 = create({ storage: root2, logger });
@@ -1306,7 +1310,7 @@ await test('v2.3 web client renders dynamic settings sections, save/reset/vector
   let actionResponse = null; let actionStatus = 200; let settingsResponse = null; let settingsStatus = 200; let settingsPostStatus = 200; let resetStatus = 200; let vectorStatus = 200; let model;
   const baseConfig = defaultConfig();
   let currentConfig = JSON.parse(JSON.stringify(baseConfig));
-  const makeSettingsBody = (cfg) => ({ ok: true, schemaVersion: 3, config: cfg, model: settingsModel(cfg, { embeddings: [], summarizers: [] }) });
+  const makeSettingsBody = (cfg) => ({ ok: true, schemaVersion: 4, config: cfg, model: settingsModel(cfg, { embeddings: [], summarizers: [] }) });
   const sandbox = {
     window: { __ModuleLoader__: { load(opts) { loaded = opts; } } }, console, setTimeout, clearTimeout, URLSearchParams, AbortController, Response, EventSource: undefined,
     confirm: () => true,
@@ -1318,7 +1322,7 @@ await test('v2.3 web client renders dynamic settings sections, save/reset/vector
       if (u.includes('/settings')) {
         if (opts.method === 'POST') {
           if (settingsPostStatus !== 200) return new Response(JSON.stringify({ ok: false, code: 'RANSCOPE_CONFIG_INVALID', errors: ['forceThreshold 不能低于执行阈值'], message: 'forceThreshold 不能低于执行阈值' }), { status: settingsPostStatus, headers: { 'content-type': 'application/json' } });
-          const patch = JSON.parse(opts.body); currentConfig = JSON.parse(JSON.stringify(patch)); currentConfig.version = 3;
+          const patch = JSON.parse(opts.body); currentConfig = JSON.parse(JSON.stringify(patch)); currentConfig.version = 4;
           return new Response(JSON.stringify(makeSettingsBody(currentConfig)), { status: 200, headers: { 'content-type': 'application/json' } });
         }
         return new Response(JSON.stringify(settingsResponse || makeSettingsBody(currentConfig)), { status: 200, headers: { 'content-type': 'application/json', etag: '"set"' } });
