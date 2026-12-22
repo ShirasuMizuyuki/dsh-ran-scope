@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.3 — engine 2.4.2
+
+- U1：正式收编 2026-12-21 hotfix F1–F11（zstd/projcache 会话标题、残留清理 confirm 节点、原生嵌套表单解析、空 vector provider、密钥字段隔离与清除、package.json 版本读取、exportImage/sessions.manage 开关、ctx_reduce ref 优先级、长会话 latestRecord、TH-settings 32KiB 残留分页、网页数字空值校验）。
+- U2：新增设置保险库 `$DSH_HOME/storages/dsh-ran-scope/settings/` 与镜像 `$HOME/.dsh-ran-scope-backup/settings/`；config v5、secrets v2、原子写 + fsync、轮换备份、旧路径迁移、损坏文件留证与回退；新增备份盘点/立即备份/清理/恢复 API、HTTP 路由与 Go/Web UI（清理 dry-run + confirm，保留最新备份）。
+- U3：用量 totals 新增「本对话缓存命中」；统一来源分类 `official|relay|unknown` 与中转站显示名（`custom-siliconflow` → 「中转站 · 硅基流动」），usage index 升 3 强制重扫；余额查询仅保留官方 `deepseek|kimi` 两个 Provider，TTL/单飞/失败保留/不支持安全降级，绝不伪造；siliconflow 与全部中转站余额查询已移除（旧配置自动回落 deepseek），历史用量来源显示映射保留。
+- U4：清理无引用死代码 `turnNoteOf`、`emptyDeleteResult`、`validateUsageRecord`、`safeStringify`、`hashJSON`、`patchFromConfig`、`nativeActions`、`vectorSection`，合并 ledger/scan 重复用量解析与来源分类；保留公开 API v1 承诺。
+- 修复 `TH-settings` 会话/残留列表「上一页/下一页」只显示 toast/refresh 而不推送新分页数据的问题：分页、选择、重新体检动作后补 `hub.notifyAll()` 数据 feed 刷新；适配器向核心透传 `dshHome/homeDir/sessionsRoot`。
+- 健壮性修复：启动时主动触发 secrets 迁移，备份盘点/清理在旧路径 secrets 尚未迁移到保险库时保留文件避免误删；余额字段解析严格校验缺失/自洽；备份轮换对异常 keep 值兜底；镜像关闭时不写迁移镜像备份；保存/重置设置后刷新备份盘点。
+- schema：config 5 / settings 5 / dashboard 4 / usage 2 / usageBalance 2 / secrets 2 / settingsVault 1。
+
 ## 0.2.2 · 蓝镜 v2.4.1（2026-12-21）
 
 - 修复 DSH Go 延后动作结果中的 `refresh: true` 不符合协议（延后结果只允许 `insert` / `copy` / `toast` / `patch`）导致的 `/runtime/effects/1` `bad-effect` 与 violation 记录；涉及手动压缩、重算摘要、刷新余额、向量测试/重建、删除会话、清理残留。

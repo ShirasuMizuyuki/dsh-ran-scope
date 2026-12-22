@@ -1,13 +1,13 @@
 {
   "name": "dsh-ran-scope",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "title": {
     "zh": "蓝镜",
     "en": "Ran Scope"
   },
   "summary": {
-    "zh": "上下文占用、构成百分比饼图与缓存命中，写作/编辑/编程三档压缩与原文展开，项目记忆与向量检索接口，Token 用量、费用与 DeepSeek 余额，安全删除会话与残留清理；带手机原生面板、网页看板与统一设置中心。",
-    "en": "Context usage with a breakdown donut chart and cache hits, writing/editing/coding compression profiles with recoverable summaries, project memory and an embedding provider interface, token usage, cost and DeepSeek balance, safe session deletion and residue cleanup, native panels, a web dashboard, and a unified settings center."
+    "zh": "上下文占用、构成百分比饼图与缓存命中，写作/编辑/编程三档压缩与原文展开，项目记忆与向量检索接口，Token 用量、费用与 DeepSeek / Kimi 官方余额，设置保险库与备份恢复，安全删除会话与残留清理；带手机原生面板、网页看板与统一设置中心。",
+    "en": "Context usage with a breakdown donut chart and cache hits, writing/editing/coding compression profiles with recoverable summaries, project memory and an embedding provider interface, token usage, cost and official DeepSeek/Kimi balance, a settings vault with backup and restore, safe session deletion and residue cleanup, native panels, a web dashboard, and a unified settings center."
   },
   "category": "memory",
   "tags": [
@@ -19,17 +19,17 @@
     "上下文",
     "缓存命中",
     "Token用量",
-    "余额",
+    "官方余额",
+    "设置保险库",
+    "备份恢复",
     "压缩",
-    "记忆",
-    "向量检索",
     "会话管理"
   ],
   "screenshots": [
-    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.2/docs/assets/banner.png",
-    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.2/docs/assets/features.png",
-    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.2/docs/assets/settings.png",
-    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.2/docs/assets/sessions.png"
+    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.3/docs/assets/banner.png",
+    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.3/docs/assets/features.png",
+    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.3/docs/assets/settings.png",
+    "https://raw.githubusercontent.com/ShirasuMizuyuki/dsh-ran-scope/v0.2.3/docs/assets/sessions.png"
   ],
   "homepage": "https://github.com/ShirasuMizuyuki/dsh-ran-scope"
 }

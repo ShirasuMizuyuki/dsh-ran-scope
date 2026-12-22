@@ -123,6 +123,7 @@
             if (f.readOnly || f.secret || f.section === 'maintenance') continue
             let v = getPath(config, f.path)
             if (f.type === 'number' || f.type === 'integer') {
+              if (v === '' || v === null || v === undefined) throw new Error(`${f.label} 不是有效数字`)
               v = Number(v)
               if (!Number.isFinite(v)) throw new Error(`${f.label} 不是有效数字`)
             } else if (f.type === 'boolean') v = Boolean(v)
@@ -210,6 +211,8 @@
         const [sessionBusy, setSessionBusy] = React.useState('')
         const [sessionResult, setSessionResult] = React.useState(null)
         const [residueResult, setResidueResult] = React.useState(null)
+        const [backupsData, setBackupsData] = React.useState(null)
+        const [backupBusy, setBackupBusy] = React.useState('')
         const etagRef = React.useRef(''); const abortRef = React.useRef(null); const aliveRef = React.useRef(true); const manualRef = React.useRef(false); const noticeTimerRef = React.useRef(null); const residueTouchedRef = React.useRef(false)
         const showNotice = React.useCallback((text, tone = 'info') => {
           setNotice({ text, tone })
@@ -289,6 +292,71 @@
             })
           } catch (reason) { showNotice(`残留体检失败：${reason instanceof Error ? reason.message : String(reason)}`, 'bad') }
         }, [showNotice])
+        const loadBackups = React.useCallback(async () => {
+          try {
+            const res = await fetch('/api/dsh-ran-scope/v2/settings/backups', { credentials: 'same-origin' })
+            const body = await res.json().catch(() => null)
+            if (!res.ok || !body || body.ok !== true) throw new Error(body?.message || `HTTP ${res.status}`)
+            setBackupsData(body)
+          } catch (reason) { showNotice(`备份盘点失败：${reason instanceof Error ? reason.message : String(reason)}`, 'bad') }
+        }, [showNotice])
+        const backupNow = React.useCallback(async () => {
+          if (backupBusy) return
+          setBackupBusy('create')
+          try {
+            const res = await fetch('/api/dsh-ran-scope/v2/settings/backups/create', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: '{}' })
+            const body = await res.json().catch(() => null)
+            if (!res.ok || !body || body.ok !== true) throw new Error(body?.message || `HTTP ${res.status}`)
+            showNotice(`已生成 ${body.createdCount ?? 0} 份备份`, 'good')
+            await loadBackups()
+          } catch (reason) { showNotice(`备份失败：${reason instanceof Error ? reason.message : String(reason)}`, 'bad') }
+          finally { setBackupBusy('') }
+        }, [backupBusy, loadBackups, showNotice])
+        const cleanBackups = React.useCallback(async () => {
+          if (backupBusy) return
+          setBackupBusy('clean')
+          try {
+            const res = await fetch('/api/dsh-ran-scope/v2/settings/backups', { credentials: 'same-origin' })
+            const inv = await res.json().catch(() => null)
+            if (!res.ok || !inv || inv.ok !== true) throw new Error(inv?.message || `HTTP ${res.status}`)
+            const count = inv.totals?.deletableCount ?? 0
+            if (count === 0) { showNotice('没有可清理的旧备份', 'info'); setBackupsData(inv); return }
+            if (typeof confirm === 'function' && !confirm(`将清理 ${count} 个旧备份（保留最近 ${inv.keep} 份，当前配置/密钥/清单永不删除）。确认继续？`)) return
+            const cleanRes = await fetch('/api/dsh-ran-scope/v2/settings/backups/clean', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ apply: true, confirm: true }) })
+            const body = await cleanRes.json().catch(() => null)
+            if (!cleanRes.ok || !body || body.ok !== true) throw new Error(body?.message || `HTTP ${cleanRes.status}`)
+            showNotice(`已清理 ${body.removed?.length ?? 0} 个旧备份，释放 ${bytesText(body.freedBytes)}`, 'good')
+            await loadBackups()
+          } catch (reason) { showNotice(`清理备份失败：${reason instanceof Error ? reason.message : String(reason)}`, 'bad') }
+          finally { setBackupBusy('') }
+        }, [backupBusy, loadBackups, showNotice])
+        const restoreBackup = React.useCallback(async () => {
+          if (backupBusy) return
+          setBackupBusy('restore')
+          try {
+            const res = await fetch('/api/dsh-ran-scope/v2/settings/backups', { credentials: 'same-origin' })
+            const inv = await res.json().catch(() => null)
+            if (!res.ok || !inv || inv.ok !== true) throw new Error(inv?.message || `HTTP ${res.status}`)
+            const candidates = (inv.items || []).filter((item) => item && !item.symlink
+              && /^config.*\.json$/.test(String(item.name || ''))
+              && ['config-backup', 'migration-backup', 'legacy-backup', 'legacy-active'].includes(item.kind))
+            const item = candidates.find((x) => x.scope === 'vault' && x.kind === 'config-backup')
+              || candidates.find((x) => x.scope === 'vault') || candidates[0]
+            if (!item) { showNotice('没有可恢复的配置备份', 'info'); return }
+            if (typeof confirm === 'function' && !confirm(`确认用备份 ${item.name} 恢复配置？当前配置会先自动备份。`)) return
+            const restoreRes = await fetch('/api/dsh-ran-scope/v2/settings/backups/restore', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ backupId: item.id, confirm: true }) })
+            const body = await restoreRes.json().catch(() => null)
+            if (!restoreRes.ok || !body || body.ok !== true) throw new Error(body?.message || `HTTP ${restoreRes.status}`)
+            showNotice('已恢复配置备份', 'good')
+            const fresh = await fetch('/api/dsh-ran-scope/v2/settings', { credentials: 'same-origin' })
+            const freshBody = await fresh.json().catch(() => null)
+            if (freshBody?.ok) { setSettings(freshBody.config); setSettingsModel(freshBody.model) }
+            etagRef.current = ''
+            await load(true)
+            await loadBackups()
+          } catch (reason) { showNotice(`恢复备份失败：${reason instanceof Error ? reason.message : String(reason)}`, 'bad') }
+          finally { setBackupBusy('') }
+        }, [backupBusy, load, loadBackups, showNotice])
         const refreshBalance = React.useCallback(async () => {
           if (busy) return
           setBusy('balance'); setError('')
@@ -358,17 +426,18 @@
         }, [sessionBusy, selectedResidues, residuesData, settings, sessionOffset, loadResidues, loadSessions, load, showNotice])
         const openSettings = React.useCallback(async () => {
           setSettingsOpen(true); setSettingsError(''); setSettingsLoading(true)
-          setSessionResult(null); setResidueResult(null); setSelectedSessions([]); setSelectedResidues([])
+          setSessionResult(null); setResidueResult(null); setSelectedSessions([]); setSelectedResidues([]); setBackupsData(null)
           setSecretValues({}); setSecretDirty({}); residueTouchedRef.current = false
+          void loadBackups()
           try {
             const res = await fetch('/api/dsh-ran-scope/v2/settings', { credentials: 'same-origin' })
             const body = await res.json().catch(() => null)
             if (!res.ok || !body || body.ok !== true) throw new Error(body?.message || body?.error?.message || `HTTP ${res.status}`)
             setSettings(body.config); setSettingsModel(body.model)
+            if (body.config?.sessions?.manage !== false) { void loadSessions(0); void loadResidues() }
           } catch (reason) { setSettingsError(reason instanceof Error ? reason.message : String(reason)) }
           finally { setSettingsLoading(false) }
-          void loadSessions(0); void loadResidues()
-        }, [loadSessions, loadResidues])
+        }, [loadSessions, loadResidues, loadBackups])
         const saveSettings = React.useCallback(async () => {
           if (!settings || !settingsModel || settingsSaving) return
           setSettingsSaving(true); setSettingsError('')
@@ -376,8 +445,8 @@
             const secretPatch = {}
             for (const [path, dirty] of Object.entries(secretDirty)) {
               if (!dirty) continue
-              const value = String(secretValues[path] ?? '').trim()
-              if (value !== '') secretPatch[path] = value
+              // 用户明确改过密钥框：留空保存即清除，和字段说明一致；没碰过则不改密钥。
+              secretPatch[path] = String(secretValues[path] ?? '').trim()
             }
             const patch = buildSettingsPatch(settings, settingsModel, secretPatch)
             const res = await fetch('/api/dsh-ran-scope/v2/settings', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(patch) })
@@ -390,9 +459,10 @@
             setSecretValues({}); setSecretDirty({})
             showNotice('设置已保存', 'good')
             await load(true)
+            void loadBackups()
           } catch (reason) { const msg = reason instanceof Error ? reason.message : String(reason); setSettingsError(msg); showNotice(`保存失败：${msg}`, 'bad') }
           finally { setSettingsSaving(false) }
-        }, [settings, settingsModel, settingsSaving, secretValues, secretDirty, showNotice, load])
+        }, [settings, settingsModel, settingsSaving, secretValues, secretDirty, showNotice, load, loadBackups])
         const resetSettings = React.useCallback(async () => {
           if (settingsSaving) return
           if (typeof confirm === 'function' && !confirm('确认恢复默认设置？当前配置会先备份。')) return
@@ -404,9 +474,10 @@
             setSettings(body.config); setSettingsModel(body.model); etagRef.current = ''
             showNotice('已恢复默认设置', 'good')
             await load(true)
+            void loadBackups()
           } catch (reason) { const msg = reason instanceof Error ? reason.message : String(reason); setSettingsError(msg); showNotice(`重置失败：${msg}`, 'bad') }
           finally { setSettingsSaving(false) }
-        }, [settingsSaving, showNotice, load])
+        }, [settingsSaving, showNotice, load, loadBackups])
         const vectorAction = React.useCallback(async (action) => {
           setSettingsError('')
           try {
@@ -528,7 +599,11 @@
                   h('button', { type: 'button', id: 'TH-web-vector-rebuild-btn', className: 'TH-web-btn', onClick: () => void vectorAction('rebuild') }, '重建索引'))) : null,
               h('div', { className: 'TH-web-settings-grid' }, (sec.fields || []).map(renderField))))
             const sessionList = sessionsData && Array.isArray(sessionsData.sessions) ? sessionsData.sessions : []
-            const sessionManage = h('div', { className: 'TH-web-session', id: 'TH-web-session-manage' },
+            const sessionManage = settings?.sessions?.manage === false
+              ? h('div', { className: 'TH-web-session', id: 'TH-web-session-manage' },
+                  h('h3', { className: 'TH-web-settings-heading' }, '会话管理'),
+                  h('div', { className: 'TH-web-muted' }, '会话管理已关闭，可在上方「启用会话管理」开启并保存。'))
+              : h('div', { className: 'TH-web-session', id: 'TH-web-session-manage' },
               h('h3', { className: 'TH-web-settings-heading' }, '会话管理'),
               h('div', { className: 'TH-web-muted' }, '删除不可恢复；仅由宿主安全接缝执行；运行中会话会被拒绝。'),
               h('div', { className: 'TH-web-session-actions' },
@@ -562,11 +637,23 @@
                       h('div', { className: 'TH-web-session-row-sub' }, `${i.target || ''}${i.detail ? ` · ${i.detail}` : ''} · ${bytesText(i.bytes)}`))))),
                 (residuesData.risky || []).length ? h('div', { className: 'TH-web-session-risky' }, `需人工核对 ${residuesData.risky.length} 项（只报告、不清理）：${residuesData.risky.slice(0, 3).map((r) => r.target || r.id).join('；')}`) : null,
                 residueResult ? h('div', { className: 'TH-web-session-result' }, `已清理 · 释放 ${bytesText(residueResult.freedBytes)} · 空目录 ${residueResult.removedDirs} · token ${residueResult.tokenStaleRemoved} · projcache ${residueResult.projcacheRemoved} · 蓝镜缓存 ${residueResult.ranscopeCacheRemoved} · 墓碑 ${residueResult.tombstonesRemoved} · workspace ${residueResult.workspaceFixed}\n清单日志：${String(residueResult.logFile || '').split(/[\\/]/).pop() || '—'}\n备份：${(residueResult.backups || []).length} 个`) : null) : h('div', { className: 'TH-web-muted' }, '尚未体检'))
+            const invTotals = backupsData?.totals || {}
+            const backupManage = h('div', { className: 'TH-web-session', id: 'TH-web-backup-manage' },
+              h('h3', { className: 'TH-web-settings-heading' }, '设置备份'),
+              h('div', { className: 'TH-web-muted' }, backupsData
+                ? `设置保险库：保留最近 ${backupsData.keep} 份 · 轮换备份 ${invTotals.backupCount ?? 0} 份（${bytesText(invTotals.backupBytes ?? 0)}） · 可清理 ${invTotals.deletableCount ?? 0} 项（${bytesText(invTotals.deletableBytes ?? 0)}） · 旧路径遗留 ${invTotals.legacyCount ?? 0} 个`
+                : '正在盘点设置备份…'),
+              h('div', { className: 'TH-web-session-actions' },
+                h('button', { type: 'button', id: 'TH-web-backup-now', className: 'TH-web-btn', disabled: backupBusy !== '', onClick: () => void backupNow() }, backupBusy === 'create' ? '正在备份…' : '立即备份'),
+                h('button', { type: 'button', id: 'TH-web-backup-clean', className: 'TH-web-btn', disabled: backupBusy !== '' || (invTotals.deletableCount ?? 0) === 0, onClick: () => void cleanBackups() }, backupBusy === 'clean' ? '正在清理…' : '清理旧备份'),
+                h('button', { type: 'button', id: 'TH-web-backup-restore', className: 'TH-web-btn', disabled: backupBusy !== '', onClick: () => void restoreBackup() }, backupBusy === 'restore' ? '正在恢复…' : '恢复最近配置备份'),
+                h('button', { type: 'button', id: 'TH-web-backup-refresh', className: 'TH-web-btn', disabled: backupBusy !== '', onClick: () => void loadBackups() }, '刷新盘点')),
+              h('div', { className: 'TH-web-muted' }, '清理与恢复都会先确认；当前 config.json / secrets.json / manifest.json 与最近保留备份永不删除。'))
             const foot = h('div', { className: 'TH-web-settings-foot' },
               h('button', { type: 'button', id: 'TH-web-settings-save-btn', className: 'TH-web-btn', disabled: settingsSaving, onClick: () => void saveSettings() }, settingsSaving ? '保存中…' : '保存设置'),
               h('button', { type: 'button', id: 'TH-web-settings-reset-btn', className: 'TH-web-btn', disabled: settingsSaving, onClick: () => void resetSettings() }, '恢复默认'),
               h('button', { type: 'button', className: 'TH-web-btn', disabled: settingsSaving, onClick: () => setSettingsOpen(false) }, '取消'))
-            body = h(React.Fragment, null, sections, sessionManage, foot)
+            body = h(React.Fragment, null, sections, sessionManage, backupManage, foot)
           }
           settingsPanel = h('section', { className: 'TH-web-settings', id: 'TH-web-settings', role: 'dialog', 'aria-label': '蓝镜总体设置' },
             h('h2', null, '蓝镜设置'),
@@ -585,7 +672,7 @@
                 h('button', { type: 'button', className: 'TH-web-btn', disabled: Boolean(busy) || !sessionId, onClick: () => void act('compress'), title: '手动压缩当前会话' }, busy === 'compress' ? '压缩中…' : '手动压缩'),
                 h('button', { type: 'button', className: 'TH-web-btn', disabled: Boolean(busy) || !sessionId, onClick: () => void act('recompress'), title: '重算最近隔间摘要' }, busy === 'recompress' ? '重算中…' : '重算摘要'),
                 h('button', { type: 'button', id: 'TH-web-settings-btn', className: 'TH-web-btn', onClick: () => void openSettings(), 'aria-expanded': settingsOpen ? 'true' : 'false' }, '设置'),
-                h('a', { className: 'TH-web-btn', href: '/api/dsh-ran-scope/v2/export?range=all', download: 'ran-scope-usage.png' }, '导出 PNG'),
+                data.config?.exportImage === false ? null : h('a', { className: 'TH-web-btn', href: '/api/dsh-ran-scope/v2/export?range=all', download: 'ran-scope-usage.png' }, '导出 PNG'),
                 h('button', { type: 'button', className: 'TH-web-btn', disabled: loading, onClick: () => void load(true) }, loading ? '刷新中…' : '刷新'))),
             noticeEl,
             settingsPanel,
@@ -596,7 +683,7 @@
               h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '档位'), h('div', { className: 'TH-web-value' }, main.profileText || '—')),
               h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '状态'), h('div', { className: 'TH-web-value' }, main.stateText || '—')),
               h('div', { className: 'TH-web-card TH-web-balance-card', id: 'TH-web-balance' },
-                h('div', { className: 'TH-web-label' }, '账户余额'),
+                h('div', { className: 'TH-web-label' }, balance.titleText || '账户余额'),
                 h('div', { className: 'TH-web-balance-value' }, balance.valueText || '—'),
                 h('div', { className: 'TH-web-balance-caption' }, balance.caption || ''),
                 balance.detailText ? h('div', { className: 'TH-web-balance-caption' }, balance.detailText) : null,
@@ -606,6 +693,7 @@
             h('div', { className: 'TH-web-cols' },
               h('div', { className: 'TH-web-card' }, h('div', { className: 'TH-web-label' }, '用量总览'),
                 h('table', { className: 'TH-web-table' }, h('tbody', null, totals.map((r, i) => h('tr', { key: i }, h('td', null, r[0]), h('td', null, r[1]))))),
+                usage.sessionCacheHint ? h('div', { className: 'TH-web-muted' }, `本对话缓存：${usage.sessionCacheHint}`) : null,
                 (usage.sourceRows && usage.sourceRows.length ? h('table', { className: 'TH-web-table', style: { marginTop: 8 } },
                   h('thead', null, h('tr', null, ['来源', '调用', 'Token', '费用'].map((c) => h('th', { key: c }, c)))),
                   h('tbody', null, usage.sourceRows.map((r, i) => h('tr', { key: i }, r.map((cell, j) => h('td', { key: j }, String(cell ?? '—'))))))) : null),
